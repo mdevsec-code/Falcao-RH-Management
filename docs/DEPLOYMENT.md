@@ -75,6 +75,16 @@ Comparação honesta: uma VPS (como a da Falcão) com o banco na mesma máquina 
 10. **Automações:** serviço systemd para `node apps/api/dist/worker.js` (roda a cada hora; pode ter mais de uma instância sem avisos duplicados).
 11. **Observabilidade:** logs para o CloudWatch, alarmes de CPU, conexões e armazenamento do RDS, health check em `/health`.
 
+### Domínio .br
+
+O Route 53 não registra `.com.br`: o registro é feito no [Registro.br](https://registro.br) (exige CNPJ para `.com.br`), e o DNS é delegado à AWS.
+
+1. Crie uma *hosted zone* pública no Route 53 com o domínio (ex.: `falcao.com.br`) e anote os 4 servidores de nome (NS).
+2. No Registro.br, em "Alterar servidores DNS", troque pelos NS da AWS. A propagação leva de minutos a algumas horas.
+3. No Route 53: registro `A` do subdomínio do sistema (ex.: `rh.falcao.com.br`) para o IP elástico da EC2. O Caddy emite o certificado TLS sozinho quando o DNS já aponta para a instância.
+4. E-mail pelo SES no mesmo domínio: registros DKIM (3 CNAME, criados pelo próprio SES), SPF (`TXT "v=spf1 include:amazonses.com ~all"`) e DMARC (`_dmarc TXT "v=DMARC1; p=quarantine; rua=mailto:..."`). Sem eles, convites e avisos caem no spam.
+5. Atualize `WEB_ORIGIN`, `API_URL` e `MAIL_FROM` com o domínio final antes de subir a API: CORS, cookies de sessão e links dos e-mails dependem deles.
+
 Exemplo de proxy (Caddy):
 
 ```

@@ -11,7 +11,7 @@ export const credentials = () => {
 export const login = async (page: Page, email = credentials().email, landing = /\/painel$/) => {
   await page.goto('/entrar')
   await page.getByLabel('E-mail').fill(email)
-  await page.getByLabel('Senha').fill(credentials().password)
+  await page.getByLabel('Senha', { exact: true }).fill(credentials().password)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page).toHaveURL(landing)
 }

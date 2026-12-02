@@ -26,7 +26,7 @@ const session = async (email, viewport = DESKTOP) => {
 
 const login = async (page, email) => {
   await page.getByLabel('E-mail').fill(email)
-  await page.getByLabel('Senha').fill(PASSWORD)
+  await page.getByLabel('Senha', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
   await page.waitForURL(/\/(painel|meu-cadastro)$/)
   await page.waitForTimeout(2600)

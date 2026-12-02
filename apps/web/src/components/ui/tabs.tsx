@@ -20,7 +20,7 @@ export function TabList({ value, items, label, className }: { value: string; ite
           key={item.value}
           value={item.value}
           data-active={value === item.value}
-          className="group relative flex shrink-0 items-center gap-2 rounded-t-sm px-3 pt-1.5 pb-3 text-[14.5px] text-steel transition-colors hover:text-ink data-[state=active]:font-medium data-[state=active]:text-ink"
+          className="group relative flex shrink-0 items-center gap-2 rounded-t-sm px-3 pt-1.5 pb-3 text-[14.5px] text-steel transition-colors hover:text-ink focus-visible:shadow-none focus-visible:outline-offset-[-2px] data-[state=active]:font-medium data-[state=active]:text-ink"
         >
           {item.label}
           {item.count !== undefined && item.count > 0 && (

@@ -72,7 +72,7 @@ function OrganizationPanel() {
         <fieldset>
           <legend className="mb-1 text-sm font-medium text-ink-soft">Verificação em duas etapas obrigatória</legend>
           <p className="mb-3 text-[13px] text-steel">Quem tem estes perfis só usa o sistema depois de ativar o aplicativo autenticador. Recomendado para Administrador e RH.</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2 min-[400px]:grid-cols-2">
             {ROLES.map(role => (
               <CheckCard key={role} checked={form.requireMfaFor.includes(role)} onChange={() => toggleRole(role)} label={ROLE_LABELS[role]} />
             ))}

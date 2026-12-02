@@ -67,6 +67,8 @@ export function SplitTitle({
     () => {
       const mm = gsap.matchMedia()
       mm.add(MOTION.ok, () => {
+        // Prévias estáticas (data-no-reveal) usam CSS zoom: o SplitText mede as linhas errado e embaralha as letras.
+        if (ref.current!.closest('[data-no-reveal]')) return
         const split = splitTitle(ref.current!)
         gsap.from(split.chars, { yPercent: TITLE_HIDDEN_Y, rotate: 4, duration: 1, stagger: 0.016, delay })
         return () => split.revert()
@@ -161,8 +163,8 @@ export function useTilt(ref: RefObject<HTMLElement | null>, max = 5) {
 }
 
 /**
- * Luz que segue o mouse sobre um grupo de cartões: cada `[data-spotlight]`
- * recebe `--mx`/`--my` em pixels, e o CSS desenha o brilho.
+ * Luz que segue o mouse sobre um grupo de cartões: o brilho do
+ * `[data-spotlight]` sob o mouse recebe `--mx`/`--my` em pixels, e o CSS o desenha.
  */
 export function useSpotlight(ref: RefObject<HTMLElement | null>) {
   useGSAP(
@@ -170,15 +172,32 @@ export function useSpotlight(ref: RefObject<HTMLElement | null>) {
       const mm = gsap.matchMedia()
       mm.add(MOTION.pointer, (_context, contextSafe) => {
         const root = ref.current!
+        // Só o cartão sob o mouse (o brilho só aparece nele), uma vez por quadro, e as
+        // variáveis vão no próprio brilho: no cartão, por serem herdadas, recalculavam
+        // o estilo de tudo dentro dele, em todos os cartões, a cada movimento.
+        let frame = 0
+        let x = 0
+        let y = 0
+        let card: HTMLElement | null = null
+        const paint = () => {
+          frame = 0
+          if (!card) return
+          const box = card.getBoundingClientRect()
+          const glow = card.querySelector<HTMLElement>('[data-spotlight-glow]') ?? card
+          glow.style.setProperty('--mx', `${x - box.left}px`)
+          glow.style.setProperty('--my', `${y - box.top}px`)
+        }
         const move = contextSafe!((event: PointerEvent) => {
-          for (const card of root.querySelectorAll<HTMLElement>('[data-spotlight]')) {
-            const box = card.getBoundingClientRect()
-            card.style.setProperty('--mx', `${event.clientX - box.left}px`)
-            card.style.setProperty('--my', `${event.clientY - box.top}px`)
-          }
+          x = event.clientX
+          y = event.clientY
+          card = (event.target as Element).closest<HTMLElement>('[data-spotlight]')
+          if (!frame) frame = requestAnimationFrame(paint)
         }) as (event: PointerEvent) => void
         root.addEventListener('pointermove', move)
-        return () => root.removeEventListener('pointermove', move)
+        return () => {
+          root.removeEventListener('pointermove', move)
+          cancelAnimationFrame(frame)
+        }
       })
     },
     { scope: ref },
@@ -190,6 +209,7 @@ export function SpotlightGlow({ tone = 'brand' }: { tone?: 'brand' | 'ink' }) {
   return (
     <span
       aria-hidden
+      data-spotlight-glow
       className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 transition-opacity duration-500 group-hover:opacity-100"
       style={{
         background: `radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), ${
@@ -203,7 +223,7 @@ export function SpotlightGlow({ tone = 'brand' }: { tone?: 'brand' | 'ink' }) {
 /**
  * Motor de revelação da área de conteúdo. Todo bloco marcado com
  * `data-reveal` (painéis, tabelas, cartões) sobe e aparece quando entra na
- * tela, em cascata com os vizinhos que chegaram junto (ScrollTrigger.batch).
+ * tela, em cascata com os vizinhos que chegaram junto (IntersectionObserver).
  * Linhas de tabela (`data-reveal-row`) entram com deslocamento menor.
  *
  * Um MutationObserver percebe blocos que chegam depois (dados carregados,
@@ -221,41 +241,56 @@ export function RevealScope({ routeKey, className, children }: { routeKey: strin
 
       const mm = gsap.matchMedia()
       mm.add(MOTION.ok, (_context, contextSafe) => {
-        // Troca de página como um "foco": sobe, ganha nitidez e aparece.
+        // Troca de página: sobe e aparece. Sem blur: filtro em blocos grandes repinta tudo a cada quadro e travava máquinas modestas.
         gsap.fromTo(
           root,
-          { autoAlpha: 0, y: 14, filter: 'blur(6px)' },
-          { autoAlpha: 1, y: 0, filter: 'blur(0px)', duration: 0.6, clearProps: 'transform,opacity,visibility,filter' },
+          { autoAlpha: 0, y: 14 },
+          { autoAlpha: 1, y: 0, duration: 0.6, clearProps: 'transform,opacity,visibility' },
         )
 
         const seen = new WeakSet<Element>()
         let frame = 0
 
-        const batch = (selector: string, from: gsap.TweenVars, to: gsap.TweenVars, batchMax: number) => {
-          const fresh = gsap.utils.toArray<HTMLElement>(selector, root).filter(el => !seen.has(el) && !el.closest('[data-no-reveal]'))
-          if (fresh.length === 0) return false
-          fresh.forEach(el => seen.add(el))
-          gsap.set(fresh, from)
-          ScrollTrigger.batch(fresh, {
-            start: 'top 96%',
-            once: true,
-            batchMax,
-            onEnter: targets => gsap.to(targets, { ...to, overwrite: true, clearProps: 'transform,opacity,visibility,filter' }),
-          })
-          return true
+        // IntersectionObserver em vez de ScrollTrigger.batch: o navegador avisa quem
+        // entrou na tela sem medir nada na thread principal. Antes, cada bloco e cada
+        // linha virava um gatilho e todo conteúdo novo pedia ScrollTrigger.refresh(),
+        // que remedia a página inteira (era o grosso da CPU na troca de página).
+        const group = (selector: string, from: gsap.TweenVars, to: gsap.TweenVars, batchMax: number) => {
+          const enter = contextSafe!((targets: Element[]) => {
+            for (let i = 0; i < targets.length; i += batchMax)
+              gsap.to(targets.slice(i, i + batchMax), { ...to, overwrite: true, clearProps: 'transform,opacity,visibility' })
+          }) as (targets: Element[]) => void
+          const io = new IntersectionObserver(
+            entries => {
+              const hits = entries.filter(e => e.isIntersecting).map(e => e.target)
+              hits.forEach(el => io.unobserve(el))
+              if (hits.length) enter(hits)
+            },
+            { rootMargin: '0px 0px -4% 0px' }, // equivale ao antigo start: 'top 96%'
+          )
+          const scan = () => {
+            const fresh = gsap.utils.toArray<HTMLElement>(selector, root).filter(el => !seen.has(el) && !el.closest('[data-no-reveal]'))
+            fresh.forEach(el => seen.add(el))
+            if (fresh.length) gsap.set(fresh, from)
+            fresh.forEach(el => io.observe(el))
+            return fresh.length > 0
+          }
+          return { scan, io }
         }
 
+        const blocks = group(
+          '[data-reveal]',
+          { autoAlpha: 0, y: 24, scale: 0.985 },
+          { autoAlpha: 1, y: 0, scale: 1, duration: 0.8, stagger: { each: 0.07, ease: 'power1.in' } },
+          6,
+        )
+        const rows = group('[data-reveal-row]', { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.55, stagger: 0.028 }, 30)
         const scan = contextSafe!(() => {
           frame = 0
-          const blocks = batch(
-            '[data-reveal]',
-            { autoAlpha: 0, y: 24, scale: 0.985, filter: 'blur(4px)' },
-            { autoAlpha: 1, y: 0, scale: 1, filter: 'blur(0px)', duration: 0.8, stagger: { each: 0.07, ease: 'power1.in' } },
-            6,
-          )
-          const rows = batch('[data-reveal-row]', { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: 0.55, stagger: 0.028 }, 30)
-          // Conteúdo novo empurra o que está abaixo: posições recalculadas.
-          if (blocks || rows) ScrollTrigger.refresh()
+          const grew = [blocks.scan(), rows.scan()].some(Boolean)
+          // Conteúdo novo empurra o que está abaixo: os poucos gatilhos que restam
+          // (linha do tempo da ficha, lista do painel) recalculam a posição.
+          if (grew) ScrollTrigger.refresh()
         }) as () => void
 
         scan()
@@ -265,6 +300,8 @@ export function RevealScope({ routeKey, className, children }: { routeKey: strin
         observer.observe(root, { childList: true, subtree: true })
         return () => {
           observer.disconnect()
+          blocks.io.disconnect()
+          rows.io.disconnect()
           cancelAnimationFrame(frame)
         }
       })

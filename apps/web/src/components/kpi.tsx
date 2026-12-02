@@ -101,7 +101,7 @@ export function KpiCard({
       data-reveal
       data-spotlight
       tabIndex={details ? 0 : undefined}
-      className="surface group relative flex flex-1 flex-col justify-between gap-5 overflow-hidden p-5 outline-none transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-lift focus-visible:ring-2 focus-visible:ring-brand"
+      className="surface group @container relative flex flex-1 flex-col justify-between gap-5 overflow-hidden p-5 outline-none transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-lift focus-visible:ring-2 focus-visible:ring-brand"
     >
       <SpotlightGlow />
       <div className="relative flex items-start justify-between gap-3">
@@ -112,7 +112,7 @@ export function KpiCard({
       </div>
       <div className="relative flex items-end justify-between gap-3">
         <div className="min-w-0">
-          <span className="num block font-display text-[40px] leading-[0.9] font-semibold tracking-[-0.01em] text-ink">{value}</span>
+          <span className="num block font-display text-[clamp(24px,15cqi,40px)] leading-[0.9] font-semibold tracking-[-0.01em] text-ink">{value}</span>
           <span className="mt-2 block text-[12px] leading-snug text-steel">{note}</span>
         </div>
         {aside}

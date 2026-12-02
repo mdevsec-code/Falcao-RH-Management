@@ -174,7 +174,7 @@ export function MobilityPage() {
             onClick={() => void navigate({ to: '/mobilidade', search: { tab: t.key } })}
             aria-current={tab === t.key ? 'page' : undefined}
             data-active={tab === t.key}
-            className={cn('px-3.5 py-2.5 text-[14.5px] whitespace-nowrap transition-colors', tab === t.key ? 'font-semibold text-ink' : 'text-steel hover:text-ink')}
+            className={cn('px-3.5 py-2.5 text-[14.5px] whitespace-nowrap transition-colors focus-visible:shadow-none focus-visible:outline-offset-[-2px]', tab === t.key ? 'font-semibold text-ink' : 'text-steel hover:text-ink')}
           >
             {t.label}
           </button>

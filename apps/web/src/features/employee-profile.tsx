@@ -55,7 +55,8 @@ export function ProfileHeader({ employee, actions }: { employee: EmployeeDetail;
               </span>
             )}
           </span>
-          <div className="min-w-0 flex-1">
+          {/* basis-64: sem espaço, as ações descem de linha em vez de esmagar o nome (uma letra por linha no tablet). */}
+          <div className="min-w-0 flex-1 basis-64">
             <p data-profile-fade className="mb-2 text-[11px] font-medium tracking-[0.16em] text-fog uppercase">
               Matrícula <span className="num text-brand">{employee.registration}</span>
             </p>

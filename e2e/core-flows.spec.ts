@@ -9,7 +9,7 @@ test.describe('sem sessão', () => {
   test('login com credenciais erradas mostra o erro', async ({ page }) => {
     await page.goto('/entrar')
     await page.getByLabel('E-mail').fill('ninguem@exemplo.invalid')
-    await page.getByLabel('Senha').fill('senha-errada-123')
+    await page.getByLabel('Senha', { exact: true }).fill('senha-errada-123')
     await page.getByRole('button', { name: 'Entrar' }).click()
     await expect(page.getByRole('alert')).toHaveText('E-mail ou senha incorretos.')
     await shot(page, '01-login-erro')

@@ -256,9 +256,9 @@ function Board({ data, fetching }: { data: Insights; fetching: boolean }) {
 
 function Stat({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="px-6 py-5" title={hint}>
+    <div className="@container px-6 py-5" title={hint}>
       <dt className="text-sm text-steel">{label}</dt>
-      <dd className="num mt-1.5 font-display text-[44px] leading-none font-semibold text-ink">{children}</dd>
+      <dd className="num mt-1.5 font-display text-[clamp(24px,20cqi,44px)] leading-none font-semibold text-ink">{children}</dd>
     </div>
   )
 }

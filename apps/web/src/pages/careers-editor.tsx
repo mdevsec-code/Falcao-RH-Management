@@ -241,7 +241,8 @@ function Editor({ initial }: { initial: EditorState }) {
           </SectionPanel>
         </div>
 
-        <div className={cn('xl:sticky xl:top-24', view === 'edit' && 'max-xl:hidden')}>
+        {/* min-w-0: sem ele a célula do grid cresce até a largura da prévia e o zoom nunca se ajusta. */}
+        <div className={cn('min-w-0 xl:sticky xl:top-24', view === 'edit' && 'max-xl:hidden')}>
           <Preview content={parsed.success ? parsed.data : content} slug={me.tenant.slug} device={device} onDevice={setDevice} />
         </div>
       </div>
@@ -523,7 +524,15 @@ function FaqEditor({ items, onChange }: { items: CareerPageContent['faq']['items
 /** Pré-visualização ao vivo, numa moldura de navegador reduzida. */
 function Preview({ content, slug, device, onDevice }: { content: CareerPageContent; slug: string; device: 'desktop' | 'mobile'; onDevice: (d: 'desktop' | 'mobile') => void }) {
   const width = device === 'desktop' ? 1200 : 390
-  const zoom = device === 'desktop' ? 0.5 : 0.85
+  // Zoom de referência, reduzido quando a área não comporta (no celular a prévia de 600px empurrava a tela para o lado).
+  const frame = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState(Infinity)
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setRoom(entry!.contentRect.width))
+    observer.observe(frame.current!)
+    return () => observer.disconnect()
+  }, [])
+  const zoom = Math.min(device === 'desktop' ? 0.5 : 0.85, room / width)
   const imageUrl = useCareerAssetUrls([...(content.hero.imageId ? [content.hero.imageId] : []), ...content.about.imageIds])
   return (
     <div className="surface overflow-hidden">
@@ -555,7 +564,7 @@ function Preview({ content, slug, device, onDevice }: { content: CareerPageConte
           ))}
         </div>
       </div>
-      <div className="max-h-[calc(100dvh-200px)] overflow-auto bg-concrete">
+      <div ref={frame} className="max-h-[calc(100dvh-200px)] overflow-auto bg-concrete">
         <div className="mx-auto origin-top" style={{ width, zoom }}>
           <div data-no-reveal className="pointer-events-none select-none" aria-hidden>
             {content.hero.enabled && <Hero title={content.hero.title || 'Título da capa'} subtitle={content.hero.subtitle} jobs={6} cities={3} imageUrl={content.hero.imageId ? imageUrl(content.hero.imageId) : null} />}

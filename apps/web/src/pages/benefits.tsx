@@ -176,9 +176,9 @@ function Runs({ onOpen }: { onOpen: (id: string) => void }) {
             {BENEFIT_KINDS.map(kind => {
               const k = last.byKind.find(b => b.kind === kind)
               return (
-                <div key={kind} className="px-6 py-5">
+                <div key={kind} className="@container px-6 py-5">
                   <dt className="text-sm text-steel">{BENEFIT_KIND_LABELS[kind]}</dt>
-                  <dd className="num mt-1.5 font-display text-[32px] leading-none font-semibold text-ink">{money(k?.amountCents ?? 0)}</dd>
+                  <dd className="num mt-1.5 font-display text-[clamp(18px,16cqi,32px)] leading-none font-semibold text-ink">{money(k?.amountCents ?? 0)}</dd>
                   <dd className="mt-1 text-[13px] text-steel">{k?.people ?? 0} pessoas</dd>
                 </div>
               )
