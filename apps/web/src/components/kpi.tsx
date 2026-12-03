@@ -54,12 +54,13 @@ export function Hoverable({ details, className, children }: { details?: Details;
             <ul className="flex flex-col gap-1.5">
               {details.rows.map(d => (
                 <li key={d.label}>
-                  <span className="flex items-center justify-between gap-3">
-                    <span className="flex min-w-0 items-center gap-1.5 text-ink-soft">
+                  {/* O rótulo (nome) nunca some; um valor longo (ex.: mensagem de alerta) quebra linha à direita. */}
+                  <span className="flex items-start justify-between gap-3">
+                    <span className="flex max-w-[55%] shrink-0 items-center gap-1.5 text-ink-soft">
                       {d.color && <span className="size-2 shrink-0 rounded-sm" style={{ background: d.color }} aria-hidden />}
                       <span className="truncate">{d.label}</span>
                     </span>
-                    <span className={cn('num shrink-0 font-semibold', d.tone === 'danger' ? 'text-danger' : d.tone === 'ok' ? 'text-ok' : 'text-ink')}>{d.value}</span>
+                    <span className={cn('num min-w-0 text-right leading-snug font-semibold break-words', d.tone === 'danger' ? 'text-danger' : d.tone === 'ok' ? 'text-ok' : 'text-ink')}>{d.value}</span>
                   </span>
                   {d.share !== undefined && (
                     <span className="mt-1 block h-1 overflow-hidden rounded-full bg-sunken">
