@@ -600,7 +600,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <RevealScope routeKey={path}>{children}</RevealScope>
         </main>
         <footer className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center justify-between gap-2 px-4 pb-8 text-[12px] text-steel-soft sm:px-6 lg:px-10">
-          <span>Falcão RH · Falcão Construções e Engenharia</span>
+          <span>Falcão RH · Falcão Soluções e Engenharia</span>
           <span className="flex items-center gap-1.5">
             <span className="size-1.5 rounded-full bg-ok" aria-hidden /> Dados protegidos pela LGPD
           </span>

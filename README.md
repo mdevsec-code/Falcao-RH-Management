@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Gente, obra e escritório no mesmo cadastro.</strong><br>
-  Plataforma de gestão de pessoas da Falcão Construções e Engenharia: do currículo à apuração dos benefícios. Recrutamento com página de vagas, contratação de estrangeiros, colaboradores, férias pela CLT, aprovações, documentos com validade, mobilidade, VA/VR e indicadores, em português, inglês e chinês, com isolamento por empresa e segurança de dados pessoais desde a primeira linha.
+  Plataforma de gestão de pessoas da Falcão Soluções e Engenharia: do currículo à apuração dos benefícios. Recrutamento com página de vagas, contratação de estrangeiros, colaboradores, férias pela CLT, aprovações, documentos com validade, mobilidade, VA/VR e indicadores, em português, inglês e chinês, com isolamento por empresa e segurança de dados pessoais desde a primeira linha.
 </p>
 
 <p align="center">
@@ -222,4 +222,4 @@ docs                Produto, arquitetura, banco, segurança, implantação, road
 
 Treinamentos e NRs com validade, controle de jornada e escalas (controle interno, não ponto legal: [ADR-0009](docs/adr/0009-jornada-nao-e-ponto-legal.md)), offboarding, avaliação de desempenho, worker de antivírus e retenção LGPD do recrutamento, implantação na AWS, comunicação interna e relatórios em PDF. A lista completa, com as decisões que dependem da Falcão, está no [roadmap](docs/ROADMAP.md).
 
-<p align="center"><sub>Falcão Construções e Engenharia. Dados de demonstração inteiramente fictícios.</sub></p>
+<p align="center"><sub>Falcão Soluções e Engenharia. Dados de demonstração inteiramente fictícios.</sub></p>

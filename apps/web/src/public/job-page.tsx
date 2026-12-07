@@ -75,7 +75,7 @@ function JobDetail({ slug, token, job }: { slug: string; token: string; job: Pub
         <div className="blueprint pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_right,transparent,black_60%)]" aria-hidden />
         <div className="relative flex flex-wrap items-start justify-between gap-6">
           <div className="min-w-0 max-w-3xl">
-            <p className="text-[11px] font-medium tracking-[0.16em] text-fog uppercase">{job.departmentName ?? 'Falcão Construções e Engenharia'}</p>
+            <p className="text-[11px] font-medium tracking-[0.16em] text-fog uppercase">{job.departmentName ?? 'Falcão Soluções e Engenharia'}</p>
             <h1 className="mt-2 font-display text-[clamp(38px,5vw,64px)] leading-[0.92] font-semibold tracking-[-0.015em]">{job.title}</h1>
             <div className="mt-5 flex flex-wrap gap-2">
               <Chip icon={MapPin}>

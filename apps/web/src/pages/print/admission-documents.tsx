@@ -73,7 +73,7 @@ function Sheet({ candidate, role }: { candidate: string; role: string }) {
             <img src={falcon} alt="" className="h-[13mm] w-auto" />
             <div className="leading-none">
               <p className="font-display text-[26px] font-semibold tracking-[0.02em]">FALCÃO</p>
-              <p className="mt-1 text-[8.5px] font-medium tracking-[0.24em] text-[#a9aab0] uppercase">Construções e Engenharia</p>
+              <p className="mt-1 text-[8.5px] font-medium tracking-[0.24em] text-[#a9aab0] uppercase">Soluções e Engenharia</p>
             </div>
           </div>
           <div className="text-right">
@@ -123,7 +123,7 @@ function Sheet({ candidate, role }: { candidate: string; role: string }) {
       </div>
 
       <footer className="flex items-center justify-between border-t border-[#ececee] px-[14mm] py-[3mm] text-[8.5px] text-[#7b7c82]">
-        <span>Falcão Construções e Engenharia · Recursos Humanos</span>
+        <span>Falcão Soluções e Engenharia · Recursos Humanos</span>
         <span>Gerado em {today}</span>
       </footer>
     </article>

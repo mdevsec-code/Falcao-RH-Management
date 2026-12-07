@@ -155,7 +155,7 @@ export function AuthFrame({ children }: { children: ReactNode }) {
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="size-3.5 text-ok" aria-hidden /> Conexão segura, dados protegidos pela LGPD
           </span>
-          <span>Falcão Construções e Engenharia</span>
+          <span>Falcão Soluções e Engenharia</span>
         </footer>
       </main>
       <aside className="m-3 hidden items-center justify-center overflow-hidden rounded-2xl bg-[#eef0f3] px-12 lg:flex dark:bg-night-2">

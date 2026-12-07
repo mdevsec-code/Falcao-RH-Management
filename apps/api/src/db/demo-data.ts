@@ -35,7 +35,7 @@ export const seedDemo = async (db: Database, auth: Auth, admin_: { email: string
   const isoDate = (date: Date) => date.toISOString().slice(0, 10)
   const daysAgo = (days: number) => isoDate(new Date(Date.now() - days * 86_400_000))
 
-  const tenant = await createTenant(db, { name: 'Falcão Construções e Engenharia (DEMO)', slug: SLUG })
+  const tenant = await createTenant(db, { name: 'Falcão Soluções e Engenharia (DEMO)', slug: SLUG })
   const T = tenant.id
 
   const unitRows = await db

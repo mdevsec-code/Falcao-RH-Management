@@ -126,10 +126,10 @@ const documents = employees.slice(0, 10).map((e, i) => ({
 
 const me = {
   user: { id: 'u-admin', name: 'Administrador DEMO', email: 'admin@demo.falcao.invalid' },
-  tenant: { id: 't1', name: 'Falcão Construções e Engenharia (DEMO)', slug: 'falcao' },
+  tenant: { id: 't1', name: 'Falcão Soluções e Engenharia (DEMO)', slug: 'falcao' },
   role: 'admin', scope: 'all', employeeId: 'e1',
   permissions: [], mfaPending: false,
-  organizations: [{ tenantId: 't1', tenantName: 'Falcão Construções e Engenharia (DEMO)', role: 'admin' }],
+  organizations: [{ tenantId: 't1', tenantName: 'Falcão Soluções e Engenharia (DEMO)', role: 'admin' }],
 }
 
 const notifications = {
@@ -419,7 +419,7 @@ function publicRoute(method, p) {
   if (slug === 'privacy') return { ok: true }
   if (slug !== 'falcao') return null
   if (method === 'POST' && kind === 'jobs' && extra === 'applications') return { ok: true, __status: 201 }
-  if (kind === 'jobs' && !token) return { company: { name: 'Falcão Construções e Engenharia' }, page: careerPublished.content, jobs: internalJobs.filter(j => j.status === 'published' && j.visibility === 'public').sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')).map(publicJobView) }
+  if (kind === 'jobs' && !token) return { company: { name: 'Falcão Soluções e Engenharia' }, page: careerPublished.content, jobs: internalJobs.filter(j => j.status === 'published' && j.visibility === 'public').sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? '')).map(publicJobView) }
   if (kind === 'jobs') {
     const job = internalJobs.find(j => j.shareToken === token && (j.status === 'published' || j.status === 'paused'))
     return job ? { ...publicJobView(job), questions: job.questions, accepting: job.status === 'published' } : null
@@ -489,7 +489,7 @@ function route(method, path, q, payload) {
   if (p === '/documents' || p === '/me/documents') return documents
   if (/^\/documents\/[^/]+$/.test(p)) { const d = documents.find(x => x.id === p.split('/')[2]) ?? documents[0]; return { ...d, versions: Array.from({ length: d.currentVersion }, (_, i) => ({ version: d.currentVersion - i, filename: d.filename, mimeType: d.mimeType, sizeBytes: d.sizeBytes, uploadedByName: 'Larissa Duarte', createdAt: new Date().toISOString() })) } }
   if (p === '/document-categories') return categories
-  if (p === '/settings') return { name: 'Falcão Construções (DEMO)', legalName: 'Falcão Construções e Engenharia LTDA', cnpj: '12.345.678/0001-90', requireMfaFor: ['admin', 'hr'] }
+  if (p === '/settings') return { name: 'Falcão Construções (DEMO)', legalName: 'Falcão Soluções e Engenharia LTDA', cnpj: '12.345.678/0001-90', requireMfaFor: ['admin', 'hr'] }
   if (p === '/approval-flows') return [{ id: 'f1', requestType: 'vacation', departmentId: null, departmentName: null, steps: ['manager', 'hr'] }, { id: 'f2', requestType: 'absence', departmentId: '0b0c0d0e-0000-4000-8000-000000000002', departmentName: 'Obras', steps: ['manager'] }]
   if (p === '/members') return [
     { id: 'm1', userId: 'u-admin', name: me.user.name, email: me.user.email, role: 'admin', status: 'active', employeeId: 'e1', employeeName: employees[0].fullName, createdAt: '2025-01-10' },

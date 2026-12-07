@@ -33,7 +33,7 @@ export function PublicFrame({ slug, company, children }: { slug?: string; compan
       <main className="flex-1">{children}</main>
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-[12.5px] text-steel sm:px-6">
-          <span>© {new Date().getFullYear()} {company ?? 'Falcão Construções e Engenharia'}</span>
+          <span>© {new Date().getFullYear()} {company ?? 'Falcão Soluções e Engenharia'}</span>
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="size-3.5 text-ok" aria-hidden /> Seus dados são protegidos pela LGPD
           </span>
