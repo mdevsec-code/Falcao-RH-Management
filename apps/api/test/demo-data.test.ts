@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { seedDemoActivity } from '../src/db/demo-activity'
 import { seedDemo, seedDemoProfiles } from '../src/db/demo-data'
+import { seedDemoPerformance } from '../src/db/demo-performance'
 import { createTestApp, type TestApp } from './harness'
 
 let t: TestApp
@@ -37,5 +38,20 @@ describe('massa de demonstração', () => {
 
     const me = (await t.app.inject({ method: 'GET', url: '/api/v1/me', headers: { cookie } })).json()
     expect(me.tenant.name).toMatch(/\(DEMO\)/)
+
+    // Avaliações e desligamentos de demonstração.
+    expect(await seedDemoPerformance(t.db)).not.toBeNull()
+    expect(await seedDemoPerformance(t.db)).toBeNull()
+    const get = async (url: string) => (await t.app.inject({ method: 'GET', url: `/api/v1${url}`, headers: { cookie } })).json()
+    const reviews = (await get('/performance/reviews')) as { status: string; decision: string | null }[]
+    expect(reviews.filter(r => r.status === 'finalized').length).toBeGreaterThanOrEqual(6)
+    expect(reviews.filter(r => r.status === 'draft').length).toBeGreaterThanOrEqual(1)
+    const summary = await get('/performance/summary')
+    expect(summary.finalized).toBeGreaterThanOrEqual(6)
+    expect(summary.probationDue.length).toBeGreaterThanOrEqual(1)
+    const offboarding = await get('/offboarding')
+    expect(offboarding.scheduled.length).toBeGreaterThanOrEqual(1)
+    const partial = (offboarding.terminated as { done: number }[]).filter(r => r.done > 0 && r.done < 7)
+    expect(partial.length).toBeGreaterThanOrEqual(2)
   })
 })

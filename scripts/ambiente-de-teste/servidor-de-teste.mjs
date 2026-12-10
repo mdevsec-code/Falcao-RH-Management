@@ -1,5 +1,6 @@
 // Servidor de teste do Falcão RH: responde no lugar da API real, com dados fictícios em memória.
 import crypto from 'node:crypto'
+import { performanceRoutes } from './mock-desempenho.mjs'
 import { JSON_NULL, portalRoutes } from './mock-portal.mjs'
 // Mock da API do Falcão RH só para conferência visual (porta 3333).
 import http from 'node:http'
@@ -438,6 +439,7 @@ function careerEditor(method, p, payload) {
 }
 
 let portal
+let performance
 function route(method, path, q, payload) {
   if (path === '/api/auth/get-session') return { session: { token: 'cur', id: 's1' }, user: { id: 'u-admin', name: me.user.name, email: me.user.email, twoFactorEnabled: true } }
   if (path === '/api/auth/list-sessions') return [
@@ -451,6 +453,9 @@ function route(method, path, q, payload) {
   portal ??= portalRoutes({ employees, jobs: internalJobs, findApplication: id => [...applicationsByJob.values()].flat().find(a => a.candidate.id === id) })
   const portalResult = portal(method, p, payload, q)
   if (portalResult !== undefined) return portalResult
+  performance ??= performanceRoutes({ employees })
+  const performanceResult = performance(method, p, payload, q)
+  if (performanceResult !== undefined) return performanceResult
   const boardResult = boardRoute(method, p, payload, q)
   if (boardResult !== undefined) return boardResult
   const jobs = jobsRoute(method, p, payload, q)
