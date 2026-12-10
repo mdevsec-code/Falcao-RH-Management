@@ -23,6 +23,7 @@ import { CountUp, Sparkline, SpotlightGlow, useSpotlight, useTilt } from '../com
 import { Select } from '../components/ui/field'
 import { Avatar, EmptyState, ErrorState, PageHeader, Panel, Segmented, SkeletonHero, SkeletonKpis, SkeletonPanel } from '../components/ui/layout'
 import type { ReviewTarget } from '../features/dashboard/review-drawer'
+import { PerformanceTab } from '../features/dashboard/performance-tab'
 import { ReviewsTab } from '../features/dashboard/reviews-tab'
 import { api } from '../lib/api'
 import { cn } from '../lib/cn'
@@ -128,6 +129,15 @@ export function DashboardPage() {
       )}
 
       {tab === 'avaliacoes' && <ReviewsTab canManage={canManagePerformance} evaluator={me.user.name} target={reviewTarget} setTarget={setReviewTarget} />}
+      {tab === 'desempenho' && (
+        <PerformanceTab
+          canManage={canManagePerformance}
+          onEvaluate={target => {
+            setReviewTarget(target)
+            setTab('avaliacoes')
+          }}
+        />
+      )}
 
       {tab === 'geral' && query.isError && <ErrorState error={query.error} onRetry={() => query.refetch()} />}
       {tab === 'geral' && !data && query.isPending && <DashboardSkeleton />}
