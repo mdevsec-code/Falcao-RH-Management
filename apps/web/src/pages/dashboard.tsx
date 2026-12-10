@@ -23,6 +23,7 @@ import { CountUp, Sparkline, SpotlightGlow, useSpotlight, useTilt } from '../com
 import { Select } from '../components/ui/field'
 import { Avatar, EmptyState, ErrorState, PageHeader, Panel, Segmented, SkeletonHero, SkeletonKpis, SkeletonPanel } from '../components/ui/layout'
 import type { ReviewTarget } from '../features/dashboard/review-drawer'
+import { OffboardingTab } from '../features/dashboard/offboarding-tab'
 import { PerformanceTab } from '../features/dashboard/performance-tab'
 import { ReviewsTab } from '../features/dashboard/reviews-tab'
 import { api } from '../lib/api'
@@ -138,6 +139,8 @@ export function DashboardPage() {
           }}
         />
       )}
+
+      {tab === 'desligamentos' && <OffboardingTab />}
 
       {tab === 'geral' && query.isError && <ErrorState error={query.error} onRetry={() => query.refetch()} />}
       {tab === 'geral' && !data && query.isPending && <DashboardSkeleton />}
