@@ -79,16 +79,16 @@ Comparação honesta: uma VPS (como a da Falcão) com o banco na mesma máquina 
 
 O Route 53 não registra `.com.br`: o registro é feito no [Registro.br](https://registro.br) (exige CNPJ para `.com.br`), e o DNS é delegado à AWS.
 
-1. Crie uma *hosted zone* pública no Route 53 com o domínio (ex.: `falcao.com.br`) e anote os 4 servidores de nome (NS).
+1. Crie uma *hosted zone* pública no Route 53 com o domínio (`rhfalcao.com.br`) e anote os 4 servidores de nome (NS).
 2. No Registro.br, em "Alterar servidores DNS", troque pelos NS da AWS. A propagação leva de minutos a algumas horas.
-3. No Route 53: registro `A` do subdomínio do sistema (ex.: `rh.falcao.com.br`) para o IP elástico da EC2. O Caddy emite o certificado TLS sozinho quando o DNS já aponta para a instância.
+3. No Route 53: registros `A` de `rhfalcao.com.br` (raiz) e `www.rhfalcao.com.br` para o IP elástico da EC2. O Caddy emite o certificado TLS sozinho quando o DNS já aponta para a instância.
 4. E-mail pelo SES no mesmo domínio: registros DKIM (3 CNAME, criados pelo próprio SES), SPF (`TXT "v=spf1 include:amazonses.com ~all"`) e DMARC (`_dmarc TXT "v=DMARC1; p=quarantine; rua=mailto:..."`). Sem eles, convites e avisos caem no spam.
-5. Atualize `WEB_ORIGIN`, `API_URL` e `MAIL_FROM` com o domínio final antes de subir a API: CORS, cookies de sessão e links dos e-mails dependem deles.
+5. Atualize `WEB_ORIGIN` e `API_URL` (`https://rhfalcao.com.br`) e `MAIL_FROM` (ex.: `Falcão RH <nao-responda@rhfalcao.com.br>`) antes de subir a API: CORS, cookies de sessão e links dos e-mails dependem deles.
 
 Exemplo de proxy (Caddy):
 
 ```
-rh.falcao.example {
+rhfalcao.com.br {
   encode zstd gzip
   handle /api/* {
     reverse_proxy 127.0.0.1:3333
@@ -104,6 +104,10 @@ rh.falcao.example {
     Referrer-Policy strict-origin-when-cross-origin
   }
 }
+
+www.rhfalcao.com.br {
+  redir https://rhfalcao.com.br{uri} permanent
+}
 ```
 
 ## Junto com o Falcão Saúde Ocupacional
@@ -111,9 +115,9 @@ rh.falcao.example {
 Os dois sistemas dividem o domínio, a instância EC2 e a instância RDS, mas **cada um tem o seu banco e o seu usuário**. Uma instância RDS só, portanto uma conta só. Nada de tabelas no mesmo banco: o `prisma migrate` da Saúde trata tabelas desconhecidas como divergência e oferece zerar o banco, e dados de saúde (ASO, CID) são sensíveis na LGPD, então ficam isolados.
 
 ```
-falcao.com.br (Registro.br → Route 53)
-├── rh.falcao.com.br     → EC2 → Caddy → web estático + API RH  (127.0.0.1:3333)
-└── saude.falcao.com.br  → EC2 → Caddy → web estático + API Saúde (127.0.0.1:3000)
+rhfalcao.com.br (Registro.br → Route 53)
+├── rhfalcao.com.br        → EC2 → Caddy → web estático + API RH  (127.0.0.1:3333)
+└── saude.rhfalcao.com.br  → EC2 → Caddy → web estático + API Saúde (127.0.0.1:3000)
 
 RDS PostgreSQL (1 instância)
 ├── falcao_rh     dono: falcao_rh     (Drizzle; cria tabelas com RLS para falcao_app)
@@ -143,12 +147,12 @@ GRANT  CONNECT ON DATABASE falcao_rh    TO falcao_rh;
 GRANT  CONNECT ON DATABASE falcao_saude TO falcao_saude;
 ```
 
-**2. DNS (Route 53).** Dois registros `A` para o IP elástico da EC2: `rh` e `saude`. O Caddy emite os dois certificados.
+**2. DNS (Route 53).** Mais um registro `A` para o IP elástico da EC2: `saude.rhfalcao.com.br`. O Caddy emite os dois certificados.
 
 **3. Caddy.** Acrescente o segundo site ao Caddyfile acima (mesmos cabeçalhos):
 
 ```
-saude.falcao.com.br {
+saude.rhfalcao.com.br {
   encode zstd gzip
   handle /api/* {
     reverse_proxy 127.0.0.1:3000
@@ -166,11 +170,11 @@ saude.falcao.com.br {
 | Sistema | Variável | Valor |
 | --- | --- | --- |
 | RH (API) | `DATABASE_URL` | `postgres://falcao_rh:SENHA@<endpoint-rds>:5432/falcao_rh?sslmode=require` |
-| RH (API) | `WEB_ORIGIN`, `API_URL` | `https://rh.falcao.com.br` |
+| RH (API) | `WEB_ORIGIN`, `API_URL` | `https://rhfalcao.com.br` |
 | Saúde (API, `server/.env`) | `DATABASE_URL` | `postgresql://falcao_saude:SENHA@<endpoint-rds>:5432/falcao_saude?schema=public&sslmode=require` |
-| Saúde (API) | `CORS_ORIGIN`, `FRONTEND_URL` | `https://saude.falcao.com.br` |
+| Saúde (API) | `CORS_ORIGIN`, `FRONTEND_URL` | `https://saude.rhfalcao.com.br` |
 | Saúde (API) | `PORT` | `3000` (a API escuta em todas as interfaces: o security group só abre 80 e 443) |
-| Saúde (build do site) | `VITE_API_URL` | `https://saude.falcao.com.br/api` (precisa ser URL completa) |
+| Saúde (build do site) | `VITE_API_URL` | `https://saude.rhfalcao.com.br/api` (precisa ser URL completa) |
 | Saúde (build do site) | `VITE_ENABLE_MSW` | `false` |
 
 Migrações: RH com `npm run db:migrate`; Saúde com `npx prisma migrate deploy` (nunca `migrate dev` em produção).
