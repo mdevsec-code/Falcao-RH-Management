@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate, useSearch } from '@tanstack/react-router'
 import {
   Activity,
   ArrowUpRight,
@@ -22,6 +22,8 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { CountUp, Sparkline, SpotlightGlow, useSpotlight, useTilt } from '../components/motion'
 import { Select } from '../components/ui/field'
 import { Avatar, EmptyState, ErrorState, PageHeader, Panel, Segmented, SkeletonHero, SkeletonKpis, SkeletonPanel } from '../components/ui/layout'
+import type { ReviewTarget } from '../features/dashboard/review-drawer'
+import { ReviewsTab } from '../features/dashboard/reviews-tab'
 import { api } from '../lib/api'
 import { cn } from '../lib/cn'
 import { EVENT_LABELS, formatDate, formatMonth, todayIso } from '../lib/format'
@@ -44,8 +46,23 @@ const greeting = () => {
   const hour = new Date().getHours()
   return hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite'
 }
+export type DashboardTab = 'geral' | 'avaliacoes' | 'desempenho' | 'desligamentos'
+
 export function DashboardPage() {
   const me = useMe()
+  const search = useSearch({ strict: false }) as { aba?: DashboardTab }
+  const navigate = useNavigate()
+  const canPerformance = useCan('performance.read')
+  const canManagePerformance = useCan('performance.manage')
+  const canOffboarding = useCan('employees.terminate')
+  const tabs = {
+    geral: 'Visão geral',
+    ...(canPerformance && { avaliacoes: 'Avaliações', desempenho: 'Desempenho' }),
+    ...(canOffboarding && { desligamentos: 'Desligamentos' }),
+  } as Record<DashboardTab, string>
+  const tab: DashboardTab = search.aba && search.aba in tabs ? search.aba : 'geral'
+  const setTab = (aba: DashboardTab) => void navigate({ to: '/painel', search: aba === 'geral' ? {} : { aba } })
+  const [reviewTarget, setReviewTarget] = useState<ReviewTarget | null>(null)
   // Data por extenso no idioma escolhido (o tradutor de tela não traduz datas).
   const lang = useLang()
   const today = new Date().toLocaleDateString(LANGS.find(l => l.key === lang)!.html, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -60,6 +77,7 @@ export function DashboardPage() {
     queryKey: ['dashboard', filters],
     queryFn: () => api<Dashboard>('/dashboard', { query: filters }),
     placeholderData: previous => previous,
+    enabled: tab === 'geral',
   })
   const data = query.data
   const firstName = me.user.name.split(' ')[0]
@@ -71,6 +89,7 @@ export function DashboardPage() {
         title={`${greeting()}, ${firstName}`}
         description={me.scope === 'team' ? 'Como está a sua equipe hoje.' : `Como está ${me.tenant.name} hoje.`}
         actions={
+          tab === 'geral' && (
           <div className="grid w-full gap-2 sm:flex sm:w-auto sm:flex-wrap">
             <Select aria-label="Período" value={period} onChange={e => setPeriod(e.target.value as keyof typeof PERIODS)} className="sm:w-48">
               {Object.entries(PERIODS).map(([key, p]) => (
@@ -96,13 +115,24 @@ export function DashboardPage() {
               ))}
             </Select>
           </div>
+          )
         }
       />
 
-      {query.isError && <ErrorState error={query.error} onRetry={() => query.refetch()} />}
-      {!data && query.isPending && <DashboardSkeleton />}
+      {Object.keys(tabs).length > 1 && (
+        <div className="-mt-2 mb-6 overflow-x-auto">
+          <div className="w-max">
+            <Segmented label="Seções do painel" value={tab} onChange={setTab} options={tabs} />
+          </div>
+        </div>
+      )}
 
-      {data && (
+      {tab === 'avaliacoes' && <ReviewsTab canManage={canManagePerformance} evaluator={me.user.name} target={reviewTarget} setTarget={setReviewTarget} />}
+
+      {tab === 'geral' && query.isError && <ErrorState error={query.error} onRetry={() => query.refetch()} />}
+      {tab === 'geral' && !data && query.isPending && <DashboardSkeleton />}
+
+      {tab === 'geral' && data && (
         <div className={cn('flex flex-col gap-6 transition-opacity duration-300', query.isFetching && 'opacity-60')}>
           <div className="grid gap-6 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
             <HeadcountHero data={data} />

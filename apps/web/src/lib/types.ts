@@ -3,7 +3,7 @@
  * divergirem, o teste de tipos do build acusa no uso.
  * TODO(ROADMAP): gerar a partir de esquemas de resposta em @falcao-rh/contracts.
  */
-import type { ForeignCandidate } from '@falcao-rh/contracts'
+import type { CriterionKey, ForeignCandidate, OffboardingItem, ReviewDecision, ReviewScores, ReviewStatus } from '@falcao-rh/contracts'
 import type {
   AbsenceKind,
   ApproverKind,
@@ -377,4 +377,71 @@ export type ApplicationDetail = {
   notes: { id: string; body: string; authorName: string | null; createdAt: string }[]
   file: { id: string; filename: string; sizeBytes: number; scanStatus: FileScanStatus; createdAt: string } | null
   otherApplications?: { id: string; jobTitle: string; stage: string; createdAt: string }[]
+}
+
+// ---------- avaliação de desempenho e desligamentos ----------
+
+export type ReviewListItem = {
+  id: string
+  employeeId: string
+  employeeName: string
+  departmentName: string | null
+  periodStart: string
+  periodEnd: string
+  reviewDate: string
+  evaluatorName: string
+  status: ReviewStatus
+  decision: ReviewDecision | null
+  average: number | null
+}
+
+export type ReviewEmployee = {
+  fullName: string
+  registration: string
+  cpf: string
+  departmentName: string | null
+  positionTitle: string | null
+  hireDate: string
+}
+
+export type ReviewDetail = {
+  id: string
+  employeeId: string
+  evaluatorName: string
+  periodStart: string
+  periodEnd: string
+  reviewDate: string
+  status: ReviewStatus
+  scores: ReviewScores
+  strengths: string
+  improvements: string
+  pdi: string
+  developmentAction: string
+  decision: ReviewDecision | null
+  justification: string
+  finalizedAt: string | null
+  average: number | null
+  employee: ReviewEmployee
+}
+
+export type PerformanceSummary = {
+  finalized: number
+  average: number | null
+  byCriterion: { key: CriterionKey; average: number | null }[]
+  byDepartment: { departmentId: string | null; name: string; average: number; count: number }[]
+  decisions: Record<ReviewDecision, number>
+  monthly: { month: string; average: number; count: number }[]
+  probationDue: { employeeId: string; fullName: string; hireDate: string; milestone: 45 | 90; dueDate: string }[]
+}
+
+export type OffboardingRow = {
+  employeeId: string
+  fullName: string
+  registration: string
+  departmentName: string | null
+  terminationDate: string | null
+  reviewId: string | null
+  items: { key: OffboardingItem; doneAt: string | null; note: string }[]
+  done: number
+  total: number
 }
