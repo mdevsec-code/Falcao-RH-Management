@@ -1,6 +1,6 @@
 {
-  "id": "2b447743-2ea8-4bea-8cd3-8f3942dc0bc3",
-  "prevId": "ef7e72a3-7fcd-4680-aa5e-df25939bc1a5",
+  "id": "06d1610c-efcb-457d-b941-7ba33c25a2c4",
+  "prevId": "262ccc3e-a933-440c-ab8a-fd7928da0b06",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5753,7 +5753,7 @@
         },
         "done_by": {
           "name": "done_by",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -5867,7 +5867,7 @@
         },
         "evaluator_user_id": {
           "name": "evaluator_user_id",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -5966,7 +5966,7 @@
         },
         "finalized_by": {
           "name": "finalized_by",
-          "type": "uuid",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

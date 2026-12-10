@@ -53,7 +53,10 @@ const reviewFields = {
   periodEnd: isoDate,
   reviewDate: isoDate,
   evaluatorName: z.string().trim().min(1, 'Informe o avaliador.').max(120),
-  scores: z.partialRecord(z.enum(CRITERION_KEYS), criterionScore).default({}),
+  // Objeto estrito em vez de partialRecord: o validador do Fastify não lida bem com chaves por enum.
+  scores: z
+    .strictObject(Object.fromEntries(CRITERION_KEYS.map(k => [k, criterionScore.optional()])) as Record<CriterionKey, z.ZodOptional<typeof criterionScore>>)
+    .default({}),
   strengths: longText,
   improvements: longText,
   pdi: longText,

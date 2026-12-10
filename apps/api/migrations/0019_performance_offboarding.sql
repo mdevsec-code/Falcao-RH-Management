@@ -7,7 +7,7 @@ CREATE TABLE "offboarding_items" (
 	"employee_id" uuid NOT NULL,
 	"item" "offboarding_item" NOT NULL,
 	"done_at" date,
-	"done_by" uuid,
+	"done_by" text,
 	"note" text DEFAULT '' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
@@ -17,7 +17,7 @@ CREATE TABLE "performance_reviews" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"tenant_id" uuid NOT NULL,
 	"employee_id" uuid NOT NULL,
-	"evaluator_user_id" uuid,
+	"evaluator_user_id" text,
 	"evaluator_name" text NOT NULL,
 	"period_start" date NOT NULL,
 	"period_end" date NOT NULL,
@@ -32,7 +32,7 @@ CREATE TABLE "performance_reviews" (
 	"justification" text DEFAULT '' NOT NULL,
 	"employee_snapshot" jsonb,
 	"finalized_at" timestamp with time zone,
-	"finalized_by" uuid,
+	"finalized_by" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
