@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { withTenant } from '../src/db/client'
 import { rowsOf } from '../src/db/rows'
-import { auditLogs, departments, employees } from '../src/db/schema'
+import { auditLogs, departments, employees, offboardingItems, performanceReviews } from '../src/db/schema'
 import { createTestApp, nextCpf, type TestApp } from './harness'
 
 let t: TestApp
@@ -292,5 +292,60 @@ describe('isolamento na API', () => {
   it('exige sessão nas rotas de domínio', async () => {
     const response = await t.app.inject({ method: 'GET', url: '/api/v1/employees' })
     expect(response.statusCode).toBe(401)
+  })
+})
+
+describe('isolamento de avaliações e desligamentos', () => {
+  const reason = (promise: Promise<unknown>) =>
+    promise.then(
+      () => 'aceito',
+      (error: { cause?: { message?: string } }) => error.cause?.message ?? '',
+    )
+  let empB: string
+
+  beforeAll(async () => {
+    const [row] = await t.db.select({ id: employees.id }).from(employees).where(sql`tenant_id = ${b.tenant.id}`).limit(1)
+    empB = row!.id
+    const base = { tenantId: b.tenant.id, employeeId: empB, evaluatorName: 'Gestor B', periodStart: '2026-10-01', periodEnd: '2026-12-01', reviewDate: '2026-12-01' }
+    await t.db.insert(performanceReviews).values(base)
+    await t.db.insert(offboardingItems).values({ tenantId: b.tenant.id, employeeId: empB, item: 'aso_exam' })
+  })
+
+  it('a empresa A não lê nem grava avaliações e checklist da B', async () => {
+    const seen = await asA(async tx => ({
+      reviews: await tx.select().from(performanceReviews),
+      items: await tx.select().from(offboardingItems),
+    }))
+    expect(seen.reviews).toHaveLength(0)
+    expect(seen.items).toHaveLength(0)
+    await expect(
+      asA(tx =>
+        tx.insert(performanceReviews).values({ tenantId: b.tenant.id, employeeId: empB, evaluatorName: 'x', periodStart: '2026-10-01', periodEnd: '2026-12-01', reviewDate: '2026-12-01' }),
+      ),
+    ).rejects.toThrow()
+    await expect(asA(tx => tx.insert(offboardingItems).values({ tenantId: a.tenant.id, employeeId: empB, item: 'notice' }))).rejects.toThrow()
+  })
+
+  it('o período da avaliação não termina antes de começar', async () => {
+    await expect(
+      t.db.insert(performanceReviews).values({ tenantId: b.tenant.id, employeeId: empB, evaluatorName: 'x', periodStart: '2026-12-01', periodEnd: '2026-10-01', reviewDate: '2026-12-01' }),
+    ).rejects.toThrow()
+  })
+
+  it('avaliação finalizada não muda nem no banco', async () => {
+    const [done] = await t.db
+      .insert(performanceReviews)
+      .values({ tenantId: b.tenant.id, employeeId: empB, evaluatorName: 'Gestor B', periodStart: '2026-10-01', periodEnd: '2026-12-01', reviewDate: '2026-12-01', status: 'finalized' })
+      .returning()
+    expect(await reason(t.db.update(performanceReviews).set({ strengths: 'x' }).where(sql`id = ${done!.id}`))).toMatch(/imutável/)
+    expect(await reason(t.db.delete(performanceReviews).where(sql`id = ${done!.id}`))).toMatch(/imutável/)
+  })
+  it('apagar a ficha leva junto a avaliação finalizada (cascata)', async () => {
+    const [emp] = await t.db.insert(employees).values(employee(b.tenant.id, { fullName: 'Temporário B' })).returning()
+    await t.db
+      .insert(performanceReviews)
+      .values({ tenantId: b.tenant.id, employeeId: emp!.id, evaluatorName: 'Gestor B', periodStart: '2026-10-01', periodEnd: '2026-12-01', reviewDate: '2026-12-01', status: 'finalized' })
+    await t.db.delete(employees).where(sql`id = ${emp!.id}`)
+    expect(await t.db.select().from(performanceReviews).where(sql`employee_id = ${emp!.id}`)).toHaveLength(0)
   })
 })

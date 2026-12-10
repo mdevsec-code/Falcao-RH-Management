@@ -52,13 +52,24 @@ Pendências dos benefícios: feriados (sem calendário, o RH ajusta os dias), ra
 
 Próximo do Portal do RH: acompanhamento de afastamentos.
 
+### Avaliação de desempenho e desligamentos: entregue em 10/12/2026
+
+| Entrega | Situação |
+| --- | --- |
+| Aba Avaliações no Painel: formulário de experiência com 15 competências (notas de 1 a 5), feedback, PDI e parecer do gestor; rascunho e finalização | Entregue; avaliação finalizada é imutável e guarda os dados da pessoa daquele dia |
+| Formulário bilíngue (pt/zh) preenchido para impressão ou PDF | Entregue; assinaturas no papel |
+| Aba Desempenho no Painel: médias por competência, por departamento e por mês, pareceres, experiência vencendo (45 e 90 dias) | Entregue |
+| Aba Desligamentos no Painel: checklist por pessoa (ASO demissional, aviso, homologação, EPI, acessos, guias, benefícios) | Entregue; itens fixos |
+
+Pendências: integração com o portal da engenharia (aguarda definição da Falcão), ciclos 90°/180°/360° e metas, checklist configurável e de onboarding, assinatura digital do formulário.
+
 | Módulo | Observação |
 | --- | --- |
 | 10 Treinamentos | Prioridade alta numa construtora: NRs obrigatórias com validade, ligadas aos documentos que já vencem e avisam |
 | 05 Jornada e escalas | Controle administrativo interno. Ponto legal só após validação jurídica (ADR-0009) |
-| 08 Onboarding e offboarding | Checklists configuráveis ligados a documentos, treinamentos e acessos |
+| 08 Onboarding e offboarding | Parcial: checklist fixo de desligamento entregue. Falta checklist configurável ligado a documentos, treinamentos e acessos |
 | 07 Recrutamento (ATS) | Kanban de etapas; triagem assistida por IA só com revisão humana |
-| 11 Desempenho | Ciclos 90°/180°/360°, metas, PDI |
+| 11 Desempenho | Parcial: avaliação de experiência com PDI entregue. Faltam ciclos 90°/180°/360° e metas |
 | 12 Comunicação | Comunicados segmentados com confirmação de leitura |
 | 13 People Analytics | Horas extras, tempo de casa, custos por departamento; relatórios agendados em PDF |
 | App/PWA para canteiro | Acesso por matrícula e código, sem e-mail corporativo |

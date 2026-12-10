@@ -11,6 +11,7 @@ import { createDb } from './client'
 import { createStorage } from '../lib/storage'
 import { seedDemoActivity } from './demo-activity'
 import { seedDemo, seedDemoProfiles } from './demo-data'
+import { seedDemoPerformance } from './demo-performance'
 
 const env = loadEnv()
 if (env.NODE_ENV === 'production') throw new Error('O seed de demonstração não roda em produção.')
@@ -33,4 +34,6 @@ const profiles = await seedDemoProfiles(db, auth, password)
 if (profiles.length) console.log(`Usuários de demonstração por perfil (mesma senha): ${profiles.join(', ')}`)
 const activity = await seedDemoActivity(db, createStorage(env))
 if (activity) console.log(`Movimento de demonstração (FICTÍCIO): ${JSON.stringify(activity)}`)
+const performance = await seedDemoPerformance(db)
+if (performance) console.log(`Avaliações e desligamentos de demonstração (FICTÍCIO): ${JSON.stringify(performance)}`)
 await close()

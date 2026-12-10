@@ -10,6 +10,8 @@ PostgreSQL 17 (mínimo 15, pelo `ON DELETE SET NULL (coluna)` das chaves compost
 | `0001_security.sql` | escrita à mão | Role `falcao_app`, funções de contexto, privilégios, RLS, FKs compostas por tenant, `updated_at` automático, imutabilidade da auditoria |
 | `0002_phase5.sql` | gerada | Documentos, solicitações e aprovações, fluxos, notificações, marcas de automação |
 | `0003_phase5_security.sql` | escrita à mão | RLS, privilégios mínimos e FKs compostas das tabelas da Fase 5; versões de documento imutáveis |
+| `0019_performance_offboarding.sql` | gerada | Avaliações de desempenho e checklist de desligamento |
+| `0020_performance_offboarding_security.sql` | escrita à mão | RLS, FKs compostas, período válido; avaliação finalizada imutável (exceto exclusão em cascata) |
 
 Fluxo para mudar o esquema:
 1. Altere `src/db/schema/*.ts`.
@@ -53,6 +55,8 @@ A role `falcao_app` só lê `user(id, name, email, image)`. Credenciais e sessõ
 | `request_steps` | Etapas de aprovação (gestor, RH), quem decidiu, quando e comentário | Uma por posição |
 | `approval_flows` | Fluxo por tipo de solicitação, padrão da organização ou por departamento | Único por (organização, tipo, departamento), com `NULLS NOT DISTINCT` |
 | `notifications` | Avisos no sistema | Cada pessoa só lê e marca as próprias (RLS por usuário) |
+| `performance_reviews` | Avaliação de experiência: 15 notas 1–5 com observação, PDI, parecer, dados da pessoa gravados ao finalizar | Finalizada não muda nem é apagada (trigger); `period_end >= period_start` |
+| `offboarding_items` | Checklist de desligamento: item, data em que foi feito, quem marcou, observação | Único por (organização, pessoa, item) |
 | `automation_marks` | O que as automações já avisaram | Único por (organização, tipo, referência, faixa): impede aviso duplicado |
 
 ## Segurança no banco

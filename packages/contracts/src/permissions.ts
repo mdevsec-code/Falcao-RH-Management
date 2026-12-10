@@ -45,6 +45,8 @@ export const PERMISSIONS = [
   'transport.manage',
   'benefits.read',
   'benefits.manage',
+  'performance.read',
+  'performance.manage',
 ] as const
 export type Permission = (typeof PERMISSIONS)[number]
 
@@ -84,9 +86,11 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'transport.manage',
     'benefits.read',
     'benefits.manage',
+    'performance.read',
+    'performance.manage',
     ...SELF,
   ],
-  manager: ['dashboard.view', 'org.read', 'employees.read', 'requests.read', 'requests.approve', 'recruitment.read', ...SELF],
+  manager: ['dashboard.view', 'org.read', 'employees.read', 'requests.read', 'requests.approve', 'recruitment.read', 'performance.read', 'performance.manage', ...SELF],
   employee: ['org.read', ...SELF],
 }
 

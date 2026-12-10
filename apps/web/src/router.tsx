@@ -85,6 +85,21 @@ const admissionDocumentsRoute = createRoute({
   component: lazyRouteComponent(() => import('./pages/print/admission-documents'), 'AdmissionDocumentsPage'),
 })
 
+const performanceReviewPrintRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/impressos/avaliacao/$id',
+  beforeLoad: async () => {
+    try {
+      const me = await queryClient.ensureQueryData(meQuery)
+      if (!can(me.role, 'performance.read')) throw redirect({ to: '/' })
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) throw redirect({ to: '/entrar' })
+      throw error
+    }
+  },
+  component: lazyRouteComponent(() => import('./pages/print/performance-review'), 'PerformanceReviewPrintPage'),
+})
+
 const indexRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
@@ -252,6 +267,7 @@ const routeTree = rootRoute.addChildren([
   candidatePrivacyRoute,
   setPasswordRoute,
   admissionDocumentsRoute,
+  performanceReviewPrintRoute,
   admissionRoute,
   appRoute.addChildren([
     indexRoute,

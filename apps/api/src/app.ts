@@ -35,6 +35,8 @@ import { settingsRoutes } from './modules/settings/settings.routes'
 import { transferRoutes } from './modules/employees/transfer.routes'
 import { transportRoutesPlugin } from './modules/transport/transport.routes'
 import { benefitRoutes } from './modules/benefits/benefits.routes'
+import { offboardingRoutes } from './modules/offboarding/offboarding.routes'
+import { performanceRoutes } from './modules/performance/performance.routes'
 import { admissionPublicRoutes, admissionRoutes } from './modules/admission/admission.routes'
 import { userRoutes } from './modules/users/users.routes'
 
@@ -145,6 +147,8 @@ export const buildApp = async (deps: AppDeps, options: FastifyServerOptions = {}
       await api.register(transportRoutesPlugin(deps))
       await api.register(admissionRoutes(deps))
       await api.register(benefitRoutes(deps))
+      await api.register(performanceRoutes(deps))
+      await api.register(offboardingRoutes(deps))
     },
     { prefix: '/api/v1' },
   )
