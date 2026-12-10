@@ -106,6 +106,79 @@ rh.falcao.example {
 }
 ```
 
+## Junto com o Falcão Saúde Ocupacional
+
+Os dois sistemas dividem o domínio, a instância EC2 e a instância RDS, mas **cada um tem o seu banco e o seu usuário**. Uma instância RDS só, portanto uma conta só. Nada de tabelas no mesmo banco: o `prisma migrate` da Saúde trata tabelas desconhecidas como divergência e oferece zerar o banco, e dados de saúde (ASO, CID) são sensíveis na LGPD, então ficam isolados.
+
+```
+falcao.com.br (Registro.br → Route 53)
+├── rh.falcao.com.br     → EC2 → Caddy → web estático + API RH  (127.0.0.1:3333)
+└── saude.falcao.com.br  → EC2 → Caddy → web estático + API Saúde (127.0.0.1:3000)
+
+RDS PostgreSQL (1 instância)
+├── falcao_rh     dono: falcao_rh     (Drizzle; cria tabelas com RLS para falcao_app)
+└── falcao_saude  dono: falcao_saude  (Prisma)
+```
+
+**1. Bancos e usuários.** Rode uma vez no RDS, conectado com o usuário mestre (via SSM/bastion; o RDS não tem acesso público). Troque as senhas por valores aleatórios e guarde-as no Parameter Store.
+
+```sql
+CREATE ROLE falcao_rh    LOGIN PASSWORD 'TROQUE';
+CREATE ROLE falcao_saude LOGIN PASSWORD 'TROQUE';
+-- As migrações 0001 e 0005 do RH usam as roles falcao_app e falcao_public (NOLOGIN).
+-- Criadas aqui, o usuário falcao_rh não precisa de CREATEROLE. Roles valem para a instância inteira.
+CREATE ROLE falcao_app    NOLOGIN;
+CREATE ROLE falcao_public NOLOGIN;
+GRANT falcao_app, falcao_public TO falcao_rh WITH ADMIN OPTION;
+
+-- No RDS o mestre não é superusuário: precisa ser membro para criar o banco em nome do dono.
+GRANT falcao_rh, falcao_saude TO CURRENT_USER;
+CREATE DATABASE falcao_rh    OWNER falcao_rh;
+CREATE DATABASE falcao_saude OWNER falcao_saude;
+
+-- Um sistema não conecta no banco do outro.
+REVOKE CONNECT ON DATABASE falcao_rh    FROM PUBLIC;
+REVOKE CONNECT ON DATABASE falcao_saude FROM PUBLIC;
+GRANT  CONNECT ON DATABASE falcao_rh    TO falcao_rh;
+GRANT  CONNECT ON DATABASE falcao_saude TO falcao_saude;
+```
+
+**2. DNS (Route 53).** Dois registros `A` para o IP elástico da EC2: `rh` e `saude`. O Caddy emite os dois certificados.
+
+**3. Caddy.** Acrescente o segundo site ao Caddyfile acima (mesmos cabeçalhos):
+
+```
+saude.falcao.com.br {
+  encode zstd gzip
+  handle /api/* {
+    reverse_proxy 127.0.0.1:3000
+  }
+  handle {
+    root * /srv/falcao-saude/dist
+    try_files {path} /index.html
+    file_server
+  }
+}
+```
+
+**4. Variáveis.**
+
+| Sistema | Variável | Valor |
+| --- | --- | --- |
+| RH (API) | `DATABASE_URL` | `postgres://falcao_rh:SENHA@<endpoint-rds>:5432/falcao_rh?sslmode=require` |
+| RH (API) | `WEB_ORIGIN`, `API_URL` | `https://rh.falcao.com.br` |
+| Saúde (API, `server/.env`) | `DATABASE_URL` | `postgresql://falcao_saude:SENHA@<endpoint-rds>:5432/falcao_saude?schema=public&sslmode=require` |
+| Saúde (API) | `CORS_ORIGIN`, `FRONTEND_URL` | `https://saude.falcao.com.br` |
+| Saúde (API) | `PORT` | `3000` (a API escuta em todas as interfaces: o security group só abre 80 e 443) |
+| Saúde (build do site) | `VITE_API_URL` | `https://saude.falcao.com.br/api` (precisa ser URL completa) |
+| Saúde (build do site) | `VITE_ENABLE_MSW` | `false` |
+
+Migrações: RH com `npm run db:migrate`; Saúde com `npx prisma migrate deploy` (nunca `migrate dev` em produção).
+
+**Capacidade.** A EC2 t4g.small (2 GB) roda as duas APIs e o worker do RH com folga para o MVP; se a memória passar de 80% no CloudWatch, suba para t4g.medium. O RDS db.t4g.micro aceita até ~80 conexões: mantenha o pool de cada API em 10 ou menos.
+
+**O que continua separado.** Login (Better Auth no RH; JWT e Microsoft na Saúde) e cadastro de pessoas. Para a Saúde não duplicar colaboradores, ela deve buscá-los pela API do RH, nunca lendo o banco `falcao_rh`.
+
 ## CI/CD
 
 O GitHub Actions (`.github/workflows/ci.yml`) roda a cada push: tipos, testes, build e a suíte ponta a ponta contra um PostgreSQL 17 real com os dados de demonstração. Próximo passo: na `main`, deploy por SSM: copia o build, roda migrações, reinicia o serviço, verifica `/health`. Migrações rodam antes da troca de versão e devem ser compatíveis com a versão anterior (expandir, migrar, contrair).
