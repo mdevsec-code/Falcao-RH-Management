@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { PERFORMANCE_CRITERIA } from '@falcao-rh/contracts'
 
+import { probationDue } from '../src/modules/performance/performance.service'
 import { createTestApp, nextCpf, type TestApp } from './harness'
 
 let t: TestApp
@@ -135,5 +136,41 @@ describe('avaliações de desempenho', () => {
 
   it('nota fora de 1–5 é recusada na entrada', async () => {
     expect((await call('hr', 'POST', '/performance/reviews', draft(ids.report, { scores: { quality: { score: 7, note: '' } } }))).statusCode).toBe(400)
+  })
+})
+
+describe('marcos da experiência', () => {
+  const today = '2026-12-09'
+  it('aponta o marco de 45 ou 90 dias sem avaliação', () => {
+    expect(probationDue('2026-10-25', today, [])).toEqual({ milestone: 45, dueDate: '2026-12-09' })
+    expect(probationDue('2026-11-05', today, [])).toEqual({ milestone: 45, dueDate: '2026-12-20' })
+    expect(probationDue('2026-11-20', today, [])).toBeNull()
+    expect(probationDue('2026-09-10', today, [])).toEqual({ milestone: 45, dueDate: '2026-10-25' })
+    expect(probationDue('2026-09-10', today, [{ reviewDate: '2026-10-20' }])).toEqual({ milestone: 90, dueDate: '2026-12-09' })
+    expect(probationDue('2026-09-10', today, [{ reviewDate: '2026-10-20' }, { reviewDate: '2026-12-01' }])).toBeNull()
+    expect(probationDue('2026-08-01', today, [])).toBeNull()
+  })
+})
+
+describe('resumo do painel de desempenho', () => {
+  it('calcula médias, pareceres e ignora rascunhos', async () => {
+    const id = (await call('hr', 'POST', '/performance/reviews', draft(ids.outsider, { scores: scores(2), decision: 'terminate', justification: 'Faltas seguidas' }))).json().id
+    expect((await call('hr', 'POST', `/performance/reviews/${id}/finalize`)).statusCode).toBe(200)
+
+    const summary = (await call('hr', 'GET', '/performance/summary?from=2026-01-01&to=2026-12-31')).json()
+    expect(summary.finalized).toBe(2)
+    expect(summary.average).toBe(3)
+    expect(summary.byCriterion).toHaveLength(15)
+    expect(summary.byCriterion[0]).toEqual({ key: 'quality', average: 3 })
+    expect(summary.decisions).toEqual({ keep: 1, training: 0, reassess_90: 0, terminate: 1 })
+    expect(summary.monthly).toEqual([{ month: '2026-12', average: 3, count: 2 }])
+    expect(summary.byDepartment).toContainEqual({ departmentId: ids.dept, name: 'Obras', average: 4, count: 1 })
+    expect(Array.isArray(summary.probationDue)).toBe(true)
+  })
+
+  it('gestor vê só o resumo da equipe', async () => {
+    const summary = (await call('manager', 'GET', '/performance/summary?from=2026-01-01&to=2026-12-31')).json()
+    expect(summary.finalized).toBe(1)
+    expect(summary.average).toBe(4)
   })
 })

@@ -5,9 +5,10 @@ import { REVIEW_STATUSES, reviewDraftInput, reviewUpdateInput, uuid } from '@fal
 
 import type { AppDeps } from '../../app'
 import { ctxOf, requirePermission, tenantTx } from '../../http/context'
-import { createReview, deleteReview, finalizeReview, getReview, listReviews, updateReview } from './performance.service'
+import { createReview, deleteReview, finalizeReview, getReview, listReviews, performanceSummary, updateReview } from './performance.service'
 
 const idParams = z.object({ id: uuid })
+const summaryQuery = z.object({ from: z.iso.date().optional(), to: z.iso.date().optional(), departmentId: uuid.optional() })
 const listQuery = z.object({ employeeId: uuid.optional(), status: z.enum(REVIEW_STATUSES).optional() })
 
 export const performanceRoutes =
@@ -19,6 +20,10 @@ export const performanceRoutes =
     app.get('/performance/reviews', { ...read, schema: { querystring: listQuery } }, async request => {
       const ctx = ctxOf(request)
       return tenantTx(db, ctx, tx => listReviews(tx, ctx, request.query))
+    })
+    app.get('/performance/summary', { ...read, schema: { querystring: summaryQuery } }, async request => {
+      const ctx = ctxOf(request)
+      return tenantTx(db, ctx, tx => performanceSummary(tx, ctx, request.query))
     })
     app.get('/performance/reviews/:id', { ...read, schema: { params: idParams } }, async request => {
       const ctx = ctxOf(request)

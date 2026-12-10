@@ -1,10 +1,13 @@
-import { and, desc, eq, type SQL } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm'
 
 import {
   can,
   maskCpf,
+  PERFORMANCE_CRITERIA,
+  REVIEW_DECISIONS,
   reviewAverage,
   reviewFinalizeCheck,
+  type ReviewDecision,
   type ReviewDraftInput,
   type ReviewStatus,
   type ReviewUpdateInput,
@@ -14,6 +17,7 @@ import type { Tx } from '../../db/client'
 import { departments, employees, performanceReviews, positions, type ReviewSnapshot } from '../../db/schema'
 import type { Ctx } from '../../http/context'
 import { audit } from '../../lib/audit'
+import { addDays, calendarDate } from '../../lib/dates'
 import { AppError, badRequest } from '../../lib/errors'
 import { scopeCondition } from '../employees/employees.service'
 
@@ -136,4 +140,109 @@ export const deleteReview = async (tx: Tx, ctx: Ctx, id: string) => {
   if (before.status === 'finalized') throw locked()
   await tx.delete(performanceReviews).where(eq(performanceReviews.id, id))
   await audit(tx, ctx, { action: 'performance_review.deleted', entity: 'performance_review', entityId: id })
+}
+
+// ---------- painel de desempenho ----------
+
+/** Janela de aviso antes do marco, e quanto tempo depois da admissão a experiência ainda importa. */
+const DUE_WINDOW_DAYS = 15
+const PROBATION_LIMIT_DAYS = 120
+
+/**
+ * Próximo marco da experiência (45 ou 90 dias) sem avaliação finalizada perto dele.
+ * Uma avaliação conta para o marco se foi feita até 15 dias antes dele, ou depois.
+ */
+export const probationDue = (hireDate: string, today: string, finalized: { reviewDate: string }[]) => {
+  if (hireDate < addDays(today, -PROBATION_LIMIT_DAYS)) return null
+  for (const milestone of [45, 90] as const) {
+    const dueDate = addDays(hireDate, milestone)
+    if (dueDate > addDays(today, DUE_WINDOW_DAYS)) return null
+    if (!finalized.some(r => r.reviewDate >= addDays(dueDate, -DUE_WINDOW_DAYS))) return { milestone, dueDate }
+  }
+  return null
+}
+
+const avg = (values: number[]) => (values.length ? Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 100) / 100 : null)
+
+export const performanceSummary = async (tx: Tx, ctx: Ctx, filters: { from?: string; to?: string; departmentId?: string }) => {
+  const today = calendarDate()
+  const to = filters.to ?? today
+  const from = filters.from ?? addDays(to, -365)
+  const rows = await tx
+    .select({
+      scores: performanceReviews.scores,
+      decision: performanceReviews.decision,
+      reviewDate: performanceReviews.reviewDate,
+      departmentId: employees.departmentId,
+      departmentName: departments.name,
+    })
+    .from(performanceReviews)
+    .innerJoin(employees, eq(employees.id, performanceReviews.employeeId))
+    .leftJoin(departments, eq(departments.id, employees.departmentId))
+    .where(
+      and(
+        scopeCondition(ctx),
+        eq(performanceReviews.status, 'finalized'),
+        gte(performanceReviews.reviewDate, from),
+        lte(performanceReviews.reviewDate, to),
+        filters.departmentId ? eq(employees.departmentId, filters.departmentId) : undefined,
+      ),
+    )
+  const averages = rows.map(r => ({ ...r, average: reviewAverage(r.scores)! }))
+
+  const decisions = Object.fromEntries(REVIEW_DECISIONS.map(d => [d, 0])) as Record<ReviewDecision, number>
+  for (const r of rows) if (r.decision) decisions[r.decision]++
+
+  const groupBy = <K extends string>(key: (r: (typeof averages)[number]) => K) => {
+    const groups = new Map<K, typeof averages>()
+    for (const r of averages) groups.set(key(r), [...(groups.get(key(r)) ?? []), r])
+    return groups
+  }
+  const byDepartment = [...groupBy(r => r.departmentId ?? '').values()].map(group => ({
+    departmentId: group[0]!.departmentId,
+    name: group[0]!.departmentName ?? 'Sem departamento',
+    average: avg(group.map(r => r.average))!,
+    count: group.length,
+  }))
+  const monthly = [...groupBy(r => r.reviewDate.slice(0, 7)).entries()]
+    .map(([month, group]) => ({ month, average: avg(group.map(r => r.average))!, count: group.length }))
+    .sort((a, b) => a.month.localeCompare(b.month))
+
+  // Experiência: pessoas ativas admitidas há até 120 dias e suas avaliações finalizadas.
+  const recent = await tx
+    .select({ employeeId: employees.id, fullName: employees.fullName, hireDate: employees.hireDate })
+    .from(employees)
+    .where(
+      and(
+        scopeCondition(ctx),
+        eq(employees.status, 'active'),
+        gte(employees.hireDate, addDays(today, -PROBATION_LIMIT_DAYS)),
+        filters.departmentId ? eq(employees.departmentId, filters.departmentId) : undefined,
+      ),
+    )
+  const done = recent.length
+    ? await tx
+        .select({ employeeId: performanceReviews.employeeId, reviewDate: performanceReviews.reviewDate })
+        .from(performanceReviews)
+        .where(and(eq(performanceReviews.status, 'finalized'), inArray(performanceReviews.employeeId, recent.map(e => e.employeeId))))
+    : []
+  const probation = recent
+    .flatMap(e => {
+      const due = probationDue(e.hireDate, today, done.filter(r => r.employeeId === e.employeeId))
+      return due ? [{ ...e, ...due }] : []
+    })
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+
+  return {
+    finalized: rows.length,
+    average: avg(averages.map(r => r.average)),
+    byCriterion: PERFORMANCE_CRITERIA.map(c => ({
+      key: c.key,
+      average: avg(rows.flatMap(r => (r.scores[c.key]?.score == null ? [] : [r.scores[c.key]!.score!]))),
+    })),
+    byDepartment,
+    decisions,
+    monthly,
+    probationDue: probation,
+  }
 }
