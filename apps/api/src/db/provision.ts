@@ -1,3 +1,5 @@
+import { eq } from 'drizzle-orm'
+
 import type { Role } from '@falcao-rh/contracts'
 
 import type { Auth } from '../auth/auth'
@@ -43,4 +45,26 @@ export const addMember = async (
 ) => {
   const [row] = await db.insert(memberships).values(input).returning()
   return row!
+}
+
+/**
+ * Primeira organização e seu administrador, na implantação (script
+ * db/bootstrap). Recusa repetir: organização existente se administra pelo app.
+ */
+export const bootstrapOrganization = async (
+  db: Database,
+  auth: Auth,
+  input: { orgName: string; slug: string; cnpj?: string; adminName: string; adminEmail: string; adminPassword: string },
+) => {
+  // O endereço vira /vagas/<slug>: só minúsculas, números e hífen.
+  if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(input.slug)) throw new Error(`slug inválido: "${input.slug}". Use minúsculas, números e hífen (ex.: falcao).`)
+  // A criação direta não passa pela política do Better Auth; exigimos mais que o mínimo dela (10).
+  if (input.adminPassword.length < 12) throw new Error('A senha do administrador precisa de pelo menos 12 caracteres.')
+  const [existing] = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, input.slug))
+  if (existing) throw new Error(`A organização "${input.slug}" já existe. Administre usuários pelo app (Acessos).`)
+
+  const tenant = await createTenant(db, { name: input.orgName, slug: input.slug, cnpj: input.cnpj })
+  const admin = await createUserWithPassword(auth, { name: input.adminName, email: input.adminEmail.toLowerCase(), password: input.adminPassword })
+  await addMember(db, { tenantId: tenant.id, userId: admin.id, role: 'admin' })
+  return { tenant, admin }
 }
