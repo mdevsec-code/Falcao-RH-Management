@@ -12,7 +12,7 @@ flowchart LR
   R53 --> EC2
   subgraph VPC["VPC sa-east-1"]
     subgraph pub["Sub-rede pública"]
-      EC2["EC2 t4g.small<br/>Caddy/Nginx: TLS + estáticos<br/>API (Node) + worker"]
+      EC2["EC2 t4g.medium<br/>Caddy: TLS + estáticos<br/>API (Node) + worker + ClamAV"]
     end
     subgraph priv["Sub-rede privada"]
       RDS[("RDS PostgreSQL 17<br/>db.t4g.micro, criptografado<br/>PITR 7 dias")]
@@ -42,7 +42,7 @@ Valores **aproximados em US$**, baseados em preços públicos de outubro de 2026
 
 | Item | MVP | Crescimento |
 | --- | --- | --- |
-| Computação | EC2 t4g.small + 30 GB: ~US$ 20 | Fargate 2×API + 1×worker (0,5 vCPU / 1 GB): ~US$ 60 |
+| Computação | EC2 t4g.medium + 30 GB: ~US$ 40 | Fargate 2×API + 1×worker (0,5 vCPU / 1 GB): ~US$ 60 |
 | Balanceador | não usa | ALB: ~US$ 25 |
 | Banco | RDS db.t4g.micro Single-AZ + 20 GB gp3: ~US$ 30 | db.t4g.medium Multi-AZ + 100 GB: ~US$ 160 |
 | Backups extras | ~US$ 2 | ~US$ 10 |
@@ -60,20 +60,30 @@ Comparação honesta: uma VPS (como a da Falcão) com o banco na mesma máquina 
 
 1. **Conta e rede:** conta AWS dedicada (ou organização com conta de produção separada), MFA no root, VPC com sub-redes pública e privada em duas zonas.
 2. **Banco:** RDS PostgreSQL 17, criptografia KMS, sub-rede privada, retenção de backup 7 dias, `rds.force_ssl=1`. Crie o banco `falcao_rh` e um usuário dono (`falcao_rh`) com senha forte guardada no Parameter Store.
-3. **Instância:** EC2 t4g.small (Amazon Linux 2023 ou Ubuntu LTS ARM), Node 24, Caddy (TLS automático) ou Nginx + Certbot. Acesso por SSM Session Manager, sem porta 22 aberta.
-4. **Variáveis:** `NODE_ENV=production`, `DATABASE_URL` com `sslmode=require`, `AUTH_SECRET` (48 bytes aleatórios), `WEB_ORIGIN` e `API_URL` com o domínio público, `HOST=127.0.0.1` (só o proxy expõe a API).
-5. **Build e migração:**
+3. **Instância:** EC2 **t4g.medium** (4 GB; o antivírus sozinho usa ~1,5 GB), Ubuntu LTS ARM ou Amazon Linux 2023, Node 24, **Caddy** (TLS automático). Acesso por SSM Session Manager, sem porta 22 aberta; o security group só abre 80 e 443.
+4. **Variáveis:** `NODE_ENV=production`, `AUTH_SECRET` (48 bytes aleatórios: `openssl rand -base64 48`), `WEB_ORIGIN` e `API_URL` com o domínio público, `HOST=127.0.0.1` (só o proxy expõe a API), `TURNSTILE_SECRET` (captcha do formulário de candidatura; sem ele valem só a armadilha e o tempo mínimo) e `PUBLIC_EMBED_ORIGINS` se o site da empresa embutir a página de vagas.
+   - **Banco com certificado verificado:** `DATABASE_URL=postgres://falcao_rh:SENHA@<endpoint>:5432/falcao_rh?sslmode=verify-full`. O Node não conhece a autoridade do RDS: baixe `https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem` para `/etc/falcao/rds-ca.pem` e defina `NODE_EXTRA_CA_CERTS=/etc/falcao/rds-ca.pem` no serviço. Sem isso a conexão falha (o driver `pg` trata `require` como `verify-full`).
+   - O `.env` fica fora do repositório, com permissão `600` e dono `falcao`; segredos vêm do Parameter Store.
+5. **Antivírus:** todo upload (currículo, documento, admissão) passa pelo ClamAV e é **recusado se ele estiver fora do ar**. `sudo apt install clamav-daemon clamav-freshclam`, em `/etc/clamav/clamd.conf` defina `TCPSocket 3310`, `TCPAddr 127.0.0.1` e `StreamMaxLength 25M`, depois `systemctl enable --now clamav-freshclam clamav-daemon`. A primeira atualização das assinaturas leva alguns minutos.
+6. **Build e migração:**
    ```bash
    npm ci
    npm run build
-   node --env-file=.env apps/api/dist/db/migrate.js   # ou npm run db:migrate
+   node --env-file=.env apps/api/dist/db/migrate.js
    ```
-6. **Processos:** `node apps/api/dist/server.js` como serviço systemd com reinício automático; o proxy serve `apps/web/dist` e encaminha `/api` para `127.0.0.1:3333`, com SPA fallback para `index.html`.
-7. **Primeira organização e administrador:** por script de sistema (`createTenant`, `createUserWithPassword`/convite), nunca pelo seed de demonstração, que é bloqueado em produção.
-8. **E-mail:** verificar o domínio no SES, sair do sandbox, criar credenciais SMTP e definir `SMTP_URL` e `MAIL_FROM`. A API recusa iniciar em produção sem `SMTP_URL`.
-9. **Arquivos:** bucket S3 privado em sa-east-1, `STORAGE_DRIVER=s3` e `S3_BUCKET`; perfil IAM da instância com `s3:PutObject` e `s3:GetObject` só nesse bucket.
-10. **Automações:** serviço systemd para `node apps/api/dist/worker.js` (roda a cada hora; pode ter mais de uma instância sem avisos duplicados).
-11. **Observabilidade:** logs para o CloudWatch, alarmes de CPU, conexões e armazenamento do RDS, health check em `/health`.
+7. **Processos:** `node apps/api/dist/server.js` como serviço systemd com reinício automático; o proxy serve `apps/web/dist` e encaminha `/api` para `127.0.0.1:3333`, com SPA fallback para `index.html`.
+8. **Primeira organização e administrador:** uma vez, pelo script de implantação (nunca pelo seed de demonstração, bloqueado em produção). A senha vem do ambiente, não da linha de comando; a organização nasce exigindo MFA de administração e RH.
+   ```bash
+   read -rs BOOTSTRAP_ADMIN_PASSWORD && export BOOTSTRAP_ADMIN_PASSWORD   # 12+ caracteres
+   BOOTSTRAP_ORG_NAME="Falcão Soluções e Engenharia" BOOTSTRAP_ORG_SLUG=falcao \
+   BOOTSTRAP_ADMIN_NAME="Nome do responsável" BOOTSTRAP_ADMIN_EMAIL=rh@rhfalcao.com.br \
+   node --env-file=.env apps/api/dist/db/bootstrap.js
+   unset BOOTSTRAP_ADMIN_PASSWORD
+   ```
+9. **E-mail:** verificar o domínio no SES, sair do sandbox, criar credenciais SMTP e definir `SMTP_URL` e `MAIL_FROM`. A API recusa iniciar em produção sem `SMTP_URL`.
+10. **Arquivos:** bucket S3 privado em sa-east-1, `STORAGE_DRIVER=s3` e `S3_BUCKET`; perfil IAM da instância com `s3:PutObject`, `s3:GetObject` e `s3:DeleteObject` só nesse bucket (sem o último, a exclusão de dados de candidatos pela LGPD falha). Bloqueio de acesso público ligado e criptografia SSE-S3.
+11. **Automações:** serviço systemd para `node apps/api/dist/worker.js` (roda a cada hora; pode ter mais de uma instância sem avisos duplicados).
+12. **Observabilidade:** logs para o CloudWatch, alarmes de CPU, conexões e armazenamento do RDS, health check em `/health`.
 
 ### Domínio .br
 
@@ -85,7 +95,7 @@ O Route 53 não registra `.com.br`: o registro é feito no [Registro.br](https:/
 4. E-mail pelo SES no mesmo domínio: registros DKIM (3 CNAME, criados pelo próprio SES), SPF (`TXT "v=spf1 include:amazonses.com ~all"`) e DMARC (`_dmarc TXT "v=DMARC1; p=quarantine; rua=mailto:..."`). Sem eles, convites e avisos caem no spam.
 5. Atualize `WEB_ORIGIN` e `API_URL` (`https://rhfalcao.com.br`) e `MAIL_FROM` (ex.: `Falcão RH <nao-responda@rhfalcao.com.br>`) antes de subir a API: CORS, cookies de sessão e links dos e-mails dependem deles.
 
-Exemplo de proxy (Caddy):
+Proxy (Caddy). Use o Caddy: ele **substitui** o `X-Forwarded-For` que vem do cliente, e é desse cabeçalho que saem os IPs dos limites de tentativa de login. Com Nginx, seria preciso `proxy_set_header X-Forwarded-For $remote_addr;` (o padrão `$proxy_add_x_forwarded_for` deixa o cliente forjar o IP).
 
 ```
 rhfalcao.com.br {
@@ -102,7 +112,13 @@ rhfalcao.com.br {
     Strict-Transport-Security "max-age=31536000; includeSubDomains"
     X-Content-Type-Options nosniff
     Referrer-Policy strict-origin-when-cross-origin
+    Permissions-Policy "camera=(), microphone=(), geolocation=()"
   }
+  # Clickjacking: só a página de vagas vai num iframe, e só nos sites de PUBLIC_EMBED_ORIGINS (troque pelo site da empresa).
+  @embeddable path /vagas /vagas/*
+  header @embeddable Content-Security-Policy "frame-ancestors 'self' https://www.falcao.com.br"
+  @app not path /vagas /vagas/* /api/*
+  header @app Content-Security-Policy "frame-ancestors 'none'"
 }
 
 www.rhfalcao.com.br {
@@ -179,7 +195,7 @@ saude.rhfalcao.com.br {
 
 Migrações: RH com `npm run db:migrate`; Saúde com `npx prisma migrate deploy` (nunca `migrate dev` em produção).
 
-**Capacidade.** A EC2 t4g.small (2 GB) roda as duas APIs e o worker do RH com folga para o MVP; se a memória passar de 80% no CloudWatch, suba para t4g.medium. O RDS db.t4g.micro aceita até ~80 conexões: mantenha o pool de cada API em 10 ou menos.
+**Capacidade.** A EC2 t4g.medium (4 GB) roda as duas APIs, o worker do RH e o ClamAV (~1,5 GB) no MVP; se a memória passar de 80% no CloudWatch, suba para t4g.large. O RDS db.t4g.micro aceita até ~80 conexões: mantenha o pool de cada API em 10 ou menos.
 
 **O que continua separado.** Login (Better Auth no RH; JWT e Microsoft na Saúde) e cadastro de pessoas. Para a Saúde não duplicar colaboradores, ela deve buscá-los pela API do RH, nunca lendo o banco `falcao_rh`.
 

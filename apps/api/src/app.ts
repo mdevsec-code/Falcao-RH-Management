@@ -47,7 +47,8 @@ export type AppDeps = { db: Database; auth: Auth; env: Env; mailer: Mailer; stor
 export const buildApp = async (deps: AppDeps, options: FastifyServerOptions = {}) => {
   const { env, auth, db } = deps
   const app = Fastify({
-    trustProxy: env.NODE_ENV === 'production',
+    // Só o proxy na própria máquina (Caddy): com `true`, um X-Forwarded-For forjado trocaria o IP do limite de requisições.
+    trustProxy: env.NODE_ENV === 'production' ? '127.0.0.1' : false,
     bodyLimit: 1024 * 1024,
     ...options,
   }).withTypeProvider<ZodTypeProvider>()

@@ -26,6 +26,8 @@ describe('primeira organização em produção', () => {
     const me = (await t.app.inject({ method: 'GET', url: '/api/v1/me', headers: { cookie } })).json()
     expect(me.tenant.name).toBe('Falcão Soluções e Engenharia')
     expect(me.role).toBe('admin')
+    // Produção nasce exigindo MFA de administração e RH: o primeiro acesso cai no cadastro do autenticador.
+    expect(me.mfaPending).toBe(true)
   })
 
   it('não cria de novo uma organização que já existe', async () => {

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 
-import type { Role } from '@falcao-rh/contracts'
+import type { Role, TenantSettings } from '@falcao-rh/contracts'
 
 import type { Auth } from '../auth/auth'
 import { ensureDefaultCategories } from '../modules/documents/documents.service'
@@ -12,7 +12,7 @@ import { memberships, tenants } from './schema'
  * Operações de sistema (seed, CLI de implantação, testes): rodam com o
  * usuário dono do banco, fora do RLS. Nunca são expostas por rota HTTP.
  */
-export const createTenant = async (db: Database, input: { name: string; slug: string; cnpj?: string }) => {
+export const createTenant = async (db: Database, input: { name: string; slug: string; cnpj?: string; settings?: TenantSettings }) => {
   const [tenant] = await db.insert(tenants).values(input).returning()
   await ensureDefaultCategories(db, tenant!.id)
   await ensureDefaultStages(db, tenant!.id)
@@ -63,7 +63,9 @@ export const bootstrapOrganization = async (
   const [existing] = await db.select({ id: tenants.id }).from(tenants).where(eq(tenants.slug, input.slug))
   if (existing) throw new Error(`A organização "${input.slug}" já existe. Administre usuários pelo app (Acessos).`)
 
-  const tenant = await createTenant(db, { name: input.orgName, slug: input.slug, cnpj: input.cnpj })
+  // CPF e dados de saúde: administração e RH entram com MFA desde o primeiro dia (ajustável em Configurações).
+  const settings: TenantSettings = { requireMfaFor: ['admin', 'hr'] }
+  const tenant = await createTenant(db, { name: input.orgName, slug: input.slug, cnpj: input.cnpj, settings })
   const admin = await createUserWithPassword(auth, { name: input.adminName, email: input.adminEmail.toLowerCase(), password: input.adminPassword })
   await addMember(db, { tenantId: tenant.id, userId: admin.id, role: 'admin' })
   return { tenant, admin }
