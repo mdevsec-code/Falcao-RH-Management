@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
-import { useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { cn } from '../lib/cn'
 import { SpotlightGlow, useSpotlight } from './motion'
@@ -32,20 +33,54 @@ export function SpotlightGrid({ className, children }: { className: string; chil
 export type Detail = { label: string; value: ReactNode; share?: number; color?: string; tone?: 'danger' | 'ok' }
 export type Details = { title: string; rows: Detail[]; hint?: string }
 
+const GAP = 8
+
 /**
- * Painel que aparece ao passar o mouse (ou ao focar com o teclado) logo abaixo
- * do bloco, com o detalhamento do número.
+ * Painel que aparece ao passar o mouse (ou ao focar com o teclado) junto do
+ * bloco, com o detalhamento do número. Vai para o <body> (portal): dentro do
+ * cartão ele ficava preso na camada do cartão (tilt/transform) e os blocos
+ * seguintes o cobriam. Abre para cima quando não cabe embaixo da tela.
  */
 export function Hoverable({ details, className, children }: { details?: Details; className?: string; children: ReactNode }) {
+  const [anchor, setAnchor] = useState<DOMRect | null>(null)
+  const panel = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const el = panel.current
+    if (!anchor || !el) return
+    const { offsetHeight: h, offsetWidth: w } = el
+    const above = anchor.bottom + GAP + h > innerHeight - GAP && anchor.top - GAP - h >= GAP
+    el.style.top = `${above ? anchor.top - GAP - h : anchor.bottom + GAP}px`
+    el.style.left = `${Math.max(GAP, Math.min(anchor.left, innerWidth - w - GAP))}px`
+    el.style.visibility = 'visible'
+  }, [anchor])
+
+  // A posição é da tela: rolou ou redimensionou, o painel fecha.
+  useEffect(() => {
+    if (!anchor) return
+    const close = () => setAnchor(null)
+    addEventListener('scroll', close, true)
+    addEventListener('resize', close)
+    return () => {
+      removeEventListener('scroll', close, true)
+      removeEventListener('resize', close)
+    }
+  }, [anchor])
+
   if (!details) return <div className={className}>{children}</div>
+  const show = (e: { currentTarget: HTMLElement }) => setAnchor(e.currentTarget.getBoundingClientRect())
+  const hide = () => setAnchor(null)
   return (
-    <div className={cn('group/hv relative focus-within:z-40 hover:z-40', className)}>
+    <div className={className} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
       {children}
-      <div
-        role="tooltip"
-        // Escondido com altura zero: um painel invisível abaixo dos últimos cartões esticava a página (faixa vazia no fim).
-        className="pointer-events-none invisible absolute inset-x-0 top-full z-40 mt-2 max-h-0 translate-y-1.5 overflow-hidden opacity-0 transition-[opacity,transform,visibility] duration-200 ease-out group-focus-within/hv:visible group-focus-within/hv:max-h-none group-focus-within/hv:translate-y-0 group-focus-within/hv:overflow-visible group-focus-within/hv:opacity-100 group-hover/hv:visible group-hover/hv:max-h-none group-hover/hv:translate-y-0 group-hover/hv:overflow-visible group-hover/hv:opacity-100"
-      >
+      {anchor &&
+        createPortal(
+          <div
+            ref={panel}
+            role="tooltip"
+            className="pointer-events-none invisible fixed z-[60] max-w-[min(24rem,calc(100vw-16px))] animate-[fade-in_150ms_ease-out] motion-reduce:animate-none"
+            style={{ minWidth: Math.min(anchor.width, innerWidth - 2 * GAP) }}
+          >
         <div className="min-w-56 rounded-lg border border-line bg-paper p-3.5 text-[12.5px] shadow-pop">
           <p className="mb-2 text-[11px] font-semibold tracking-[0.12em] text-steel uppercase">{details.title}</p>
           {details.rows.length === 0 ? (
@@ -73,7 +108,9 @@ export function Hoverable({ details, className, children }: { details?: Details;
           )}
           {details.hint && <p className="mt-2.5 border-t border-line pt-2 text-[11.5px] leading-snug text-steel">{details.hint}</p>}
         </div>
-      </div>
+          </div>,
+          document.body,
+        )}
     </div>
   )
 }

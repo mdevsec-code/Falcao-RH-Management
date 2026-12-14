@@ -898,7 +898,6 @@
  "Pendências em aberto": "Open pending items",
  "Pendências por tipo": "Pending items by type",
  "Pequim, Xangai, Cantão ou Hong Kong": "Beijing, Shanghai, Guangzhou or Hong Kong",
- "Percentual de pessoas com transporte definido em cada área.": "Percentage of people with transport defined in each area.",
  "Perfil": "Role",
  "Perfil no LinkedIn": "LinkedIn profile",
  "Pergunta": "Question",
@@ -1307,7 +1306,6 @@
  "a partir de": "from",
  "admissão": "hiring",
  "centro de custo": "cost center",
- "colaboradores com transporte definido": "employees with transport defined",
  "dia disponível": "day available",
  "dias disponíveis": "days available",
  "dias úteis ·": "business days ·",
@@ -1660,5 +1658,7 @@
  "avaliação": "review",
  "avaliações": "reviews",
  "{0} de {1} avaliações": "{0} of {1} reviews",
- "· admissão": "· hired"
+ "· admissão": "· hired",
+ "colaboradores com transporte cadastrado": "employees with transport registered",
+ "Percentual de pessoas com transporte cadastrado em cada área (inclui quem está como \"Sem transporte\").": "Percentage of people with transport registered in each area (includes those set as \"No transport\")."
 }
