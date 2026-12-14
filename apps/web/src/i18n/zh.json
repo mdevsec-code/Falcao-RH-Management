@@ -898,7 +898,6 @@
  "Pendências em aberto": "未处理的待办事项",
  "Pendências por tipo": "按类型的待办事项",
  "Pequim, Xangai, Cantão ou Hong Kong": "北京、上海、广州或香港",
- "Percentual de pessoas com transporte definido em cada área.": "各部门已确定交通方式的人员比例。",
  "Perfil": "角色",
  "Perfil no LinkedIn": "LinkedIn 个人资料",
  "Pergunta": "问题",
@@ -1307,7 +1306,6 @@
  "a partir de": "起",
  "admissão": "入职",
  "centro de custo": "成本中心",
- "colaboradores com transporte definido": "名员工已确定交通方式",
  "dia disponível": "天可用",
  "dias disponíveis": "天可用",
  "dias úteis ·": "个工作日 ·",
@@ -1660,5 +1658,7 @@
  "avaliação": "次评估",
  "avaliações": "次评估",
  "{0} de {1} avaliações": "{0} / {1} 次评估",
- "· admissão": "· 入职"
+ "· admissão": "· 入职",
+ "colaboradores com transporte cadastrado": "名员工已登记交通方式",
+ "Percentual de pessoas com transporte cadastrado em cada área (inclui quem está como \"Sem transporte\").": "各部门已登记交通方式的人员比例（含“无交通”人员）。"
 }

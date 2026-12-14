@@ -460,7 +460,7 @@ function CoverageHero({ rows, filtered }: { rows: Row[]; filtered: boolean }) {
                   color: 'var(--color-brand)',
                   tone: g.byMode.unset ? ('danger' as const) : ('ok' as const),
                 })),
-                hint: 'Percentual de pessoas com transporte definido em cada área.',
+                hint: 'Percentual de pessoas com transporte cadastrado em cada área (inclui quem está como "Sem transporte").',
               }}
             >
               <p tabIndex={0} className="num mt-3 cursor-default rounded-md font-display text-[96px] leading-[0.8] font-semibold tracking-[-0.02em] text-brand outline-none drop-shadow-[0_0_30px_rgb(254_190_2/0.25)] focus-visible:ring-2 focus-visible:ring-brand">
@@ -468,11 +468,11 @@ function CoverageHero({ rows, filtered }: { rows: Row[]; filtered: boolean }) {
               </p>
             </Hoverable>
             <p className="mt-3 text-[13.5px] text-fog">
-              <span className="num font-semibold text-snow">{formatNumber(defined)}</span> de <span className="num font-semibold text-snow">{formatNumber(total)}</span> colaboradores com transporte definido
+              <span className="num font-semibold text-snow">{formatNumber(defined)}</span> de <span className="num font-semibold text-snow">{formatNumber(total)}</span> colaboradores com transporte cadastrado
               {filtered && ' no recorte'}
             </p>
           </div>
-          <span className="flex items-center gap-1.5 rounded-full border border-night-line bg-white/5 px-2.5 py-1 text-[11.5px] text-fog">
+          <span className="flex shrink-0 items-center gap-1.5 rounded-full border border-night-line bg-white/5 px-2.5 py-1 text-[11.5px] whitespace-nowrap text-fog">
             <span className="relative flex size-1.5">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-ok opacity-60" />
               <span className="relative inline-flex size-1.5 rounded-full bg-ok" />
@@ -489,7 +489,7 @@ function CoverageHero({ rows, filtered }: { rows: Row[]; filtered: boolean }) {
                 <span key={s.label} data-seg className="h-full rounded-full" style={{ width: `${(s.value / total) * 100}%`, background: onDark(s.color) }} />
               ))}
           </div>
-          <ul className="mt-4 grid grid-cols-2 gap-x-5 gap-y-2 text-[13px]">
+          <ul className="mt-4 grid gap-x-5 gap-y-2 text-[13px] min-[420px]:grid-cols-2">
             {slices.map(s => {
               const list = rows.filter(r => modeLabel(r.mode) === s.label)
               return (
